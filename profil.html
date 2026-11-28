@@ -1660,6 +1660,20 @@
     .art-rt-menu button strong { font-weight:700; }
     .art-rt-check { width:14px; color:var(--accent); font-weight:700; }
     .art-rt-menu button:not(.is-active) .art-rt-check { visibility:hidden; }
+  
+    /* ── Éditeur d'article : une seule zone de texte, mise en forme dans la barre ── */
+    .art-surface { min-height:360px; padding:18px 20px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:1rem; line-height:1.75; color:var(--text); outline:none; }
+    .art-surface:focus { border-color:var(--border-strong); }
+    .art-surface:empty::before { content:attr(data-placeholder); color:var(--muted); pointer-events:none; }
+    .art-surface h2 { font-size:1.6rem; font-weight:700; line-height:1.25; margin:18px 0 8px; }
+    .art-surface h3 { font-size:1.25rem; font-weight:700; margin:14px 0 6px; }
+    .art-surface p { margin:0 0 10px; }
+    .art-surface blockquote { border-left:3px solid var(--accent2); margin:12px 0; padding:4px 14px; color:var(--muted); }
+    .art-surface ul, .art-surface ol { padding-left:24px; margin:0 0 10px; }
+    .art-surface img { max-width:100%; border-radius:8px; display:block; margin:10px 0; }
+    .art-surface code { background:var(--surface2); padding:1px 5px; border-radius:4px; font-size:.9em; }
+    .art-surface a { color:var(--accent); }
+    .art-surface hr { border:none; border-top:1px solid var(--border); margin:16px 0; }
   </style>
   <link rel="stylesheet" href="/css/themes.css">
 
@@ -2571,17 +2585,17 @@
         <span class="art-rt-sep"></span>
         <button type="button" class="art-rt-btn" disabled title="Bloc de code (bientôt disponible)"><span>&lt;/&gt; ▾</span></button>
         <button type="button" class="art-rt-btn" onclick="artRtFormat('lien')" title="Lien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19"/></svg></button>
-        <button type="button" class="art-rt-btn" onclick="artAjouterBloc('list')" title="Liste à puces"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
-        <button type="button" class="art-rt-btn" disabled title="Liste numérotée (bientôt disponible)"><span>1.</span></button>
+        <button type="button" class="art-rt-btn" onclick="artRtInsert('ul')" title="Liste à puces"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+        <button type="button" class="art-rt-btn" onclick="artRtInsert('ol')" title="Liste numérotée"><span>1.</span></button>
         <span class="art-rt-sep"></span>
-        <button type="button" class="art-rt-btn" onclick="artAjouterBloc('image')" title="Image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></button>
-        <button type="button" class="art-rt-btn" onclick="artAjouterBloc('quote')" title="Citation"><span>“</span></button>
+        <button type="button" class="art-rt-btn" onclick="artRtInsert('image')" title="Image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></button>
+        <button type="button" class="art-rt-btn" onclick="artRtInsert('quote')" title="Citation"><span>“</span></button>
         <span class="art-rt-sep"></span>
         <button type="button" class="art-rt-btn" onclick="artUndo()" title="Annuler">↶</button>
         <button type="button" class="art-rt-btn" onclick="artRedo()" title="Rétablir">↷</button>
       </div>
 
-      <div id="art-blocs-container"></div>
+      <div id="art-surface" class="art-surface" contenteditable="true" spellcheck="true" data-placeholder="Commencez à écrire votre article…"></div>
       <p class="fe-blocs-empty" id="art-blocs-empty" data-i18n="profil.articleContentPlaceholder">Commencez à écrire votre article… Utilisez les blocs ci-dessus pour structurer votre contenu.</p>
 
       <div class="soum-char-count">
@@ -5469,20 +5483,159 @@
     if (bR) bR.disabled = !_artRedoStack.length;
   }
 
-  // ── Barre d'outils commune : style du bloc actif, gras/italique/code/lien, listes, image, citation ──
-  let _artRtBlocId = null;
+  // ── Éditeur d'article : une seule zone de texte, mise en forme dans la barre ──
+  // _artBlocs reste le format enregistré (sauvegarde, aperçu, publication).
+  // La zone d'écriture en est la vue : reconstruite depuis les blocs à l'ouverture,
+  // puis les blocs sont recalculés depuis la zone à chaque modification.
+  // Les anciens blocs « callout » et « cta » s'affichent en paragraphes (titre en gras).
   const ART_RT_LABELS = { paragraph: 'Paragraphe', heading: 'Titre 1', subheading: 'Titre 2' };
-  function artRtMajEtiquette() {
-    const b = _artBlocs.find(x => x.id === _artRtBlocId);
-    const type = b && ART_RT_LABELS[b.type] ? b.type : 'paragraph';
+  const artSurface = () => document.getElementById('art-surface');
+
+  function artEscHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // Texte avec marques (format enregistré) -> HTML affiché
+  function artMdVersHtml(md) {
+    let h = artEscHtml(md);
+    h = h.replace(/\[([^\[\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" rel="nofollow noopener" target="_blank">$1</a>');
+    h = h.replace(/\{c:[a-z]+\}|\{\/c\}/g, '');
+    h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/==(.+?)==/g, '<mark>$1</mark>');
+    h = h.replace(/~~(.+?)~~/g, '<s>$1</s>');
+    h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+    h = h.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    return h.replace(/\n/g, '<br>');
+  }
+
+  // HTML affiché -> texte avec marques (format enregistré)
+  function artNoeudVersMd(n) {
+    if (n.nodeType === 3) return n.nodeValue;
+    if (n.nodeType !== 1) return '';
+    const inner = Array.from(n.childNodes).map(artNoeudVersMd).join('');
+    switch (n.tagName) {
+      case 'STRONG': case 'B': return inner ? '**' + inner + '**' : '';
+      case 'EM': case 'I': return inner ? '*' + inner + '*' : '';
+      case 'CODE': return inner ? '`' + inner + '`' : '';
+      case 'MARK': return inner ? '==' + inner + '==' : '';
+      case 'S': case 'STRIKE': return inner ? '~~' + inner + '~~' : '';
+      case 'A': { const href = n.getAttribute('href') || ''; return href ? '[' + (inner || href) + '](' + href + ')' : inner; }
+      case 'BR': return '\n';
+      default: return inner;
+    }
+  }
+  const artTexteBloc = n => artNoeudVersMd(n).replace(/\u00a0/g, ' ').trim();
+
+  function artNouveauBloc(type, props) {
+    return Object.assign({
+      id: 'bloc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      type, text: '', level: type === 'subheading' ? 3 : 2, url: '', alt: '', caption: '', titre: '', note: '', items: []
+    }, props);
+  }
+
+  // Blocs -> HTML de la zone d'écriture
+  function artBlocsVersHtml(blocs) {
+    return blocs.map(b => {
+      switch (b.type) {
+        case 'heading': return `<h2>${artMdVersHtml(b.text)}</h2>`;
+        case 'subheading': return `<h3>${artMdVersHtml(b.text)}</h3>`;
+        case 'quote': return `<blockquote>${artMdVersHtml(b.text)}</blockquote>`;
+        case 'list': return `<ul>${(b.items || []).map(i => `<li>${artMdVersHtml(i)}</li>`).join('')}</ul>`;
+        case 'image': return b.url ? `<figure><img src="${artEscHtml(b.url)}" alt="${artEscHtml(b.alt || '')}">${b.caption ? `<figcaption>${artEscHtml(b.caption)}</figcaption>` : ''}</figure>` : '';
+        case 'divider': return '<hr>';
+        case 'callout': return (b.titre ? `<p><strong>${artEscHtml(b.titre)}</strong></p>` : '') + `<p>${artMdVersHtml(b.text || '')}</p>`;
+        case 'cta': return `<p><strong>${artEscHtml(b.text || '')}</strong>${b.url ? ` — <a href="${artEscHtml(b.url)}">${artEscHtml(b.url)}</a>` : ''}</p>`;
+        default: return `<p>${artMdVersHtml(b.text || '')}</p>`;
+      }
+    }).join('');
+  }
+
+  // HTML de la zone d'écriture -> blocs
+  function artHtmlVersBlocs(racine) {
+    const blocs = [];
+    Array.from(racine.childNodes).forEach(n => {
+      if (n.nodeType === 3) { const t = n.nodeValue.trim(); if (t) blocs.push(artNouveauBloc('paragraph', { text: t })); return; }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName;
+      if (tag === 'H2') { blocs.push(artNouveauBloc('heading', { text: artTexteBloc(n) })); return; }
+      if (tag === 'H3') { blocs.push(artNouveauBloc('subheading', { text: artTexteBloc(n) })); return; }
+      if (tag === 'BLOCKQUOTE') { blocs.push(artNouveauBloc('quote', { text: artTexteBloc(n) })); return; }
+      if (tag === 'HR') { blocs.push(artNouveauBloc('divider')); return; }
+      if (tag === 'UL' || tag === 'OL') {
+        const items = Array.from(n.children).filter(li => li.tagName === 'LI').map(artTexteBloc).filter(Boolean);
+        if (items.length) blocs.push(artNouveauBloc('list', { items }));
+        return;
+      }
+      const img = tag === 'IMG' ? n : n.querySelector('img');
+      if (img) {
+        const cap = n.querySelector('figcaption');
+        blocs.push(artNouveauBloc('image', { url: img.getAttribute('src') || '', alt: img.getAttribute('alt') || '', caption: cap ? cap.textContent.trim() : '' }));
+        return;
+      }
+      const t = artTexteBloc(n);
+      if (t) blocs.push(artNouveauBloc('paragraph', { text: t }));
+    });
+    return blocs;
+  }
+
+  function artMajIndice() {
+    const zone = artSurface();
+    const el = document.getElementById('art-blocs-empty');
+    if (!zone || !el) return;
+    const vide = !zone.textContent.trim() && !zone.querySelector('img, hr');
+    el.style.display = vide ? '' : 'none';
+  }
+
+  // Appelé à chaque modification de la zone
+  function artSyncDepuisZone() {
+    const zone = artSurface();
+    if (!zone) return;
+    _artBlocs = artHtmlVersBlocs(zone);
+    artMajIndice();
+    updateArtWordCount();
+    if (typeof updateArtSubmitState === 'function') updateArtSubmitState();
+    scheduleArtAutosave();
+  }
+
+  // Style du paragraphe sous le curseur -> libellé de la barre
+  function artRtEtiquette() {
+    const zone = artSurface();
+    const sel = window.getSelection();
+    let n = sel && sel.anchorNode;
+    if (!zone || !n || !zone.contains(n)) return;
+    if (n.nodeType === 3) n = n.parentNode;
+    const bloc = n.closest ? n.closest('h2, h3, blockquote, p, div') : null;
+    const type = bloc && bloc.tagName === 'H2' ? 'heading' : bloc && bloc.tagName === 'H3' ? 'subheading' : 'paragraph';
     const lbl = document.getElementById('art-rt-style-label');
     if (lbl) lbl.innerHTML = ART_RT_LABELS[type] + ' <span class="art-rt-caret">▾</span>';
     document.querySelectorAll('#art-rt-menu-style [data-style]').forEach(btn =>
       btn.classList.toggle('is-active', btn.dataset.style === type));
   }
-  function artRtBlocActif() {
-    return _artRtBlocId && _artBlocs.some(b => b.id === _artRtBlocId) ? _artRtBlocId : null;
+
+  (function artInitialiserZone() {
+    const zone = artSurface();
+    if (!zone) return;
+    zone.addEventListener('input', artSyncDepuisZone);
+    zone.addEventListener('keyup', artRtEtiquette);
+    zone.addEventListener('mouseup', artRtEtiquette);
+    zone.addEventListener('paste', e => {
+      e.preventDefault();
+      const texte = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, texte);
+    });
+    document.addEventListener('selectionchange', () => {
+      if (zone.contains(window.getSelection().anchorNode)) artRtEtiquette();
+    });
+  })();
+
+  // Rendu complet depuis les blocs (ouverture d'un article, nouvel article)
+  function renderArtBlocs() {
+    const zone = artSurface();
+    if (!zone) return;
+    zone.innerHTML = artBlocsVersHtml(_artBlocs);
+    artMajIndice();
   }
+
   window.artRtToggleMenu = function (nom) {
     const menu = document.getElementById('art-rt-menu-' + nom);
     if (!menu) return;
@@ -5492,68 +5645,51 @@
       setTimeout(() => document.addEventListener('click', fermer, { once: true }), 0);
     }
   };
+
+  function artRtFocus() { const z = artSurface(); if (z) z.focus(); }
+
   window.artRtSetStyle = function (type) {
     document.getElementById('art-rt-menu-style').classList.remove('open');
-    const id = artRtBlocActif();
-    if (!id) {
-      // Aucun bloc sélectionné : on crée un bloc du type demandé
-      window.artAjouterBloc(type);
-      const nouveau = _artBlocs[_artBlocs.length - 1];
-      _artRtBlocId = nouveau.id;
-      artRtMajEtiquette();
-      setTimeout(() => { const el = document.getElementById('ta-' + nouveau.id); if (el) el.focus(); }, 0);
-      return;
-    }
-    const b = _artBlocs.find(x => x.id === id);
-    if (!['paragraph', 'heading', 'subheading'].includes(b.type)) {
-      showToast('Ce bloc ne peut pas changer de style.');
-      return;
-    }
-    if (b.type === type) { artRtMajEtiquette(); return; }
-    pushUndoSnapshot();
-    b.type = type;
-    b.level = type === 'subheading' ? 3 : 2;
-    renderArtBlocs();
-    scheduleArtAutosave();
-    artRtMajEtiquette();
-    setTimeout(() => { const el = document.getElementById('ta-' + id); if (el) el.focus(); }, 0);
+    artRtFocus();
+    const balise = { paragraph: 'p', heading: 'h2', subheading: 'h3' }[type] || 'p';
+    document.execCommand('formatBlock', false, '<' + balise + '>');
+    artSyncDepuisZone();
+    artRtEtiquette();
   };
+
   window.artRtFormat = function (kind) {
-    const id = artRtBlocActif();
-    if (!id) { showToast('Sélectionnez d\'abord un paragraphe ou un titre.'); return; }
-    if (kind === 'gras') return window.artFormaterGras(id);
-    if (kind === 'italique') return window.artFormaterItalique(id);
-    if (kind === 'code') return window.artFormaterCode(id);
-    if (kind === 'lien') return window.artInsererLien(id);
-  };
-  document.addEventListener('focusin', e => {
-    const bloc = e.target.closest && e.target.closest('#art-blocs-container .art-bloc');
-    if (bloc) { _artRtBlocId = bloc.dataset.blocId; artRtMajEtiquette(); }
-  });
-
-  window.artUndo = function() {
-    if (!_artUndoStack.length) return;
-    _artRedoStack.push(clonerBlocs(_artBlocs));
-    _artBlocs = _artUndoStack.pop();
-    _artTypingSnapshotTaken.clear();
-    renderArtBlocs();
-    updateArtWordCount();
-    updateArtSubmitState();
-    scheduleArtAutosave();
-    updateArtUndoButtons();
+    artRtFocus();
+    if (kind === 'gras') document.execCommand('bold');
+    else if (kind === 'italique') document.execCommand('italic');
+    else if (kind === 'code') {
+      const sel = window.getSelection();
+      if (sel.rangeCount && !sel.isCollapsed) {
+        const plage = sel.getRangeAt(0);
+        const code = document.createElement('code');
+        try { plage.surroundContents(code); }
+        catch (e) { code.textContent = plage.toString(); plage.deleteContents(); plage.insertNode(code); }
+      }
+    } else if (kind === 'lien') {
+      const url = (prompt('Adresse du lien (https://…)') || '').trim();
+      if (/^https?:\/\//.test(url)) document.execCommand('createLink', false, url);
+    }
+    artSyncDepuisZone();
   };
 
-  window.artRedo = function() {
-    if (!_artRedoStack.length) return;
-    _artUndoStack.push(clonerBlocs(_artBlocs));
-    _artBlocs = _artRedoStack.pop();
-    _artTypingSnapshotTaken.clear();
-    renderArtBlocs();
-    updateArtWordCount();
-    updateArtSubmitState();
-    scheduleArtAutosave();
-    updateArtUndoButtons();
+  window.artRtInsert = function (kind) {
+    artRtFocus();
+    if (kind === 'ul') document.execCommand('insertUnorderedList');
+    else if (kind === 'ol') document.execCommand('insertOrderedList');
+    else if (kind === 'quote') document.execCommand('formatBlock', false, '<blockquote>');
+    else if (kind === 'image') {
+      const url = (prompt("Adresse de l'image (https://…)") || '').trim();
+      if (/^https?:\/\//.test(url)) document.execCommand('insertHTML', false, `<figure><img src="${artEscHtml(url)}" alt=""></figure><p><br></p>`);
+    }
+    artSyncDepuisZone();
   };
+
+  window.artUndo = function () { artRtFocus(); document.execCommand('undo'); artSyncDepuisZone(); };
+  window.artRedo = function () { artRtFocus(); document.execCommand('redo'); artSyncDepuisZone(); };
 
   // Toast avec action rattachée (ex: "Bloc supprimé — Annuler") — réutilise
   // le même élément #toast que showToast(), avec un bouton en plus et un
@@ -5909,92 +6045,6 @@
     </div>`;
   }
 
-  function renderArtBlocs() {
-    const container = document.getElementById('art-blocs-container');
-    const emptyEl = document.getElementById('art-blocs-empty');
-    if (emptyEl) emptyEl.style.display = _artBlocs.length ? 'none' : '';
-    container.innerHTML = insertPointHTML(-1) + _artBlocs.map((b, i) => {
-      const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
-      const label = artBlockLabels(langue)[b.type] || b.type;
-      const noteBadge = b.note ? `<span class="art-bloc-note-badge" onclick="artAjouterCommentaire('${b.id}')" title="${t('profil.blockNoteTooltip', langue).replace('{note}', escHtmlStrict(b.note))}"><svg class="ic ic-message" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-message"/></svg></span>` : '';
-      const controls = `
-        <div class="art-bloc-controls">
-          <span class="art-bloc-draghandle" title="${t('profil.blockDragReorder', langue)}" onpointerdown="artDragStart(event,'${b.id}')">⠿</span>
-          ${i > 0 ? `<button type="button" onclick="artDeplacerBloc('${b.id}',-1)" title="${t('profil.blockMoveUp', langue)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>` : ''}
-          ${i < _artBlocs.length - 1 ? `<button type="button" onclick="artDeplacerBloc('${b.id}',1)" title="${t('profil.blockMoveDown', langue)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></button>` : ''}
-          <button type="button" onclick="artDupliquerBloc('${b.id}')" title="${t('profil.blockDuplicate', langue)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-          <button type="button" onclick="artSupprimerBloc('${b.id}')" title="${t('profil.blockDelete', langue)}">${icoTrash(14)}</button>
-          ${blocMenuHTML(b)}
-        </div>`;
-
-      let blocHTML;
-      if (b.type === 'image') {
-        blocHTML = `<div class="art-bloc" data-bloc-id="${b.id}">${controls}${noteBadge}<span class="art-bloc-label">${label}</span>
-          <div class="art-img-upload">
-            <div class="art-img-preview" id="art-bloc-preview-${b.id}" style="display:${b.url ? '' : 'none'}">
-              <img id="art-bloc-preview-img-${b.id}" src="${escHtmlStrict(b.url)}" alt="">
-              <button type="button" class="art-img-remove" onclick="artRemoveBlocImage('${b.id}')" title="${t('profil.blockRemoveImage', langue)}">${icoTrash(12)}</button>
-            </div>
-            <button type="button" class="art-img-upload-btn" id="art-bloc-upload-btn-${b.id}" onclick="document.getElementById('art-bloc-file-${b.id}').click()" style="display:${b.url ? 'none' : ''}">
-              ${icoUpload()} ${t('profil.blockChooseImage', langue)}
-            </button>
-            <input type="file" id="art-bloc-file-${b.id}" accept="image/*" style="display:none" onchange="artUploadBlocImage('${b.id}', event)">
-            <span class="art-img-status" id="art-bloc-status-${b.id}"></span>
-          </div>
-          <input type="text" placeholder="${t('profil.blockImageCaptionPlaceholder', langue)}" value="${escHtmlStrict(b.caption)}"
-                 oninput="artUpdateBlocChamp('${b.id}','caption', this.value)" onblur="artResetSnapshotCoalesce('${b.id}:caption')" class="art-image-caption"></div>`;
-      } else if (b.type === 'divider') {
-        blocHTML = `<div class="art-bloc-divider" data-bloc-id="${b.id}">${controls}${noteBadge}<hr></div>`;
-      } else if (b.type === 'list') {
-        const items = b.items && b.items.length ? b.items : [''];
-        blocHTML = `<div class="art-bloc" data-bloc-id="${b.id}">${controls}${noteBadge}<span class="art-bloc-label">${label}</span>
-          <div class="art-list-items">
-            ${items.map((val, idx) => `
-              <div class="art-list-item">
-                <input type="text" placeholder="${t('profil.blockListItemPlaceholder', langue)}" value="${escHtmlStrict(val)}"
-                       oninput="artUpdateListItem('${b.id}', ${idx}, this.value)" onblur="artResetSnapshotCoalesce('${b.id}:${idx}')">
-                <button type="button" class="art-list-remove" onclick="artSupprimerListItem('${b.id}', ${idx})" title="${t('profil.blockRemoveItem', langue)}">×</button>
-              </div>`).join('')}
-          </div>
-          <button type="button" class="fe-add-block-btn" style="margin-top:0" onclick="artAjouterListItem('${b.id}')">+ ${t('profil.blockAddListItem', langue)}</button>
-        </div>`;
-      } else if (b.type === 'callout') {
-        blocHTML = `<div class="art-bloc-callout" data-bloc-id="${b.id}">${controls}${noteBadge}<span class="art-bloc-label">${label}</span>
-          <input type="text" class="art-box-title" placeholder="${t('profil.blockCalloutTitlePlaceholder', langue)}" value="${escHtmlStrict(b.titre)}"
-                 oninput="artUpdateBlocChamp('${b.id}','titre', this.value)" onblur="artResetSnapshotCoalesce('${b.id}:titre')">
-          ${miniToolbarHTML(b.id)}
-          <textarea rows="3" id="ta-${b.id}" placeholder="${t('profil.blockCalloutTextPlaceholder', langue)}"
-                    oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px';artUpdateBlocTexte('${b.id}', this.value)"
-                    onblur="artResetSnapshotCoalesce('${b.id}')">${escHtmlStrict(b.text)}</textarea>
-        </div>`;
-      } else if (b.type === 'quote') {
-        blocHTML = `<div class="art-bloc-quote" data-bloc-id="${b.id}">${controls}${noteBadge}<span class="art-bloc-label">${label}</span>
-          ${miniToolbarHTML(b.id)}
-          <textarea class="art-quote-editor" id="ta-${b.id}" rows="3" placeholder="${t('profil.blockQuotePlaceholder', langue)}"
-                    oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px';artUpdateBlocTexte('${b.id}', this.value)"
-                    onblur="artResetSnapshotCoalesce('${b.id}')">${escHtmlStrict(b.text)}</textarea>
-        </div>`;
-      } else {
-        // paragraph / heading / subheading — titres en grand texte sans bordure, paragraphe classique
-        const estTitre = b.type === 'heading' || b.type === 'subheading';
-        const inputClass = estTitre ? `art-block-title art-block-title-${b.type}` : 'art-block-text';
-        if (estTitre) {
-          blocHTML = `<div class="art-bloc" data-bloc-id="${b.id}">${controls}${noteBadge}<span class="art-bloc-label">${label}</span>
-            <input type="text" class="${inputClass}" id="ta-${b.id}" value="${escHtmlStrict(b.text)}"
-                   placeholder="${b.type === 'heading' ? t('profil.blockH2Placeholder', langue) : t('profil.blockH3Placeholder', langue)}"
-                   oninput="artUpdateBlocTexte('${b.id}', this.value)" onblur="artResetSnapshotCoalesce('${b.id}')"></div>`;
-        } else {
-          blocHTML = `<div class="art-bloc" data-bloc-id="${b.id}">${controls}${noteBadge}<span class="art-bloc-label">${label}</span>
-            ${miniToolbarHTML(b.id)}
-            <textarea class="${inputClass}" id="ta-${b.id}" rows="3" placeholder="${t('profil.blockParagraphPlaceholder', langue)}"
-                      oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px';artUpdateBlocTexte('${b.id}', this.value)"
-                      onblur="artResetSnapshotCoalesce('${b.id}')">${escHtmlStrict(b.text)}</textarea></div>`;
-        }
-      }
-      return blocHTML + insertPointHTML(i);
-    }).join('');
-    redimensionnerTextareasBlocs();
-  }
 
   // Barre de formatage complète — partagée par paragraphe/citation/encadré.
   function miniToolbarHTML(blocId) {
