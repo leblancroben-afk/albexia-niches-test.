@@ -981,8 +981,9 @@
     .fe-dropzone-or { display:block; color:var(--muted); font-size:.7rem; margin-bottom:8px; }
 
     .fe-blocs-empty {
-      color:var(--muted); font-size:.82rem; font-style:italic; text-align:center;
-      padding:16px; border:1px dashed var(--border); border-radius: var(--radius); margin:10px 0;
+      color:#a1a1aa; font-size:.82rem; font-style:italic; text-align:center;
+      padding:14px; border:1px dashed #e4e4e7; border-top:none; border-radius:0 0 10px 10px;
+      margin:0 0 12px; background:#ffffff;
     }
 
     .fe-block-picker { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px; }
@@ -1643,37 +1644,39 @@
     .mc-rule-check { font-family:var(--sans); }
     .sidebar-item-icon svg { display:block; }
   
-    /* ── Barre d'outils commune de l'éditeur d'article (style Google Docs / Notion) ── */
-    .art-rt-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:2px; padding:6px 8px; margin-bottom:12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
-    .art-rt-btn { min-width:32px; height:32px; padding:0 8px; border:none; background:none; border-radius:6px; color:var(--text); font-family:inherit; font-size:.9rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; }
-    .art-rt-btn:hover:not(:disabled) { background:var(--surface2); }
+    /* ── Barre d'outils de l'éditeur d'article (style Google Docs / Notion, interface claire) ── */
+    .art-rt-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:2px; padding:6px 8px; margin-bottom:0; background:#ffffff; border:1px solid #e4e4e7; border-bottom:none; border-radius:10px 10px 0 0; }
+    .art-rt-btn { min-width:32px; height:32px; padding:0 8px; border:none; background:none; border-radius:6px; color:#3f3f46; font-family:inherit; font-size:.9rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; transition:background .12s; }
+    .art-rt-btn:hover:not(:disabled) { background:#f4f4f5; }
     .art-rt-btn:disabled { opacity:.35; cursor:not-allowed; }
     .art-rt-btn svg { width:16px; height:16px; }
-    .art-rt-btn-wide { min-width:112px; justify-content:space-between; font-weight:600; }
-    .art-rt-sep { width:1px; height:20px; background:var(--border); margin:0 6px; }
-    .art-rt-caret { font-size:.7rem; color:var(--muted); }
+    .art-rt-btn-wide { min-width:128px; justify-content:space-between; font-weight:600; font-size:.85rem; padding:0 10px; background:#f4f4f5; }
+    .art-rt-btn-wide:hover:not(:disabled) { background:#e9e9ec; }
+    .art-rt-sep { width:1px; height:20px; background:#e4e4e7; margin:0 6px; flex-shrink:0; }
+    .art-rt-caret { font-size:.7rem; color:#71717a; }
     .art-rt-dd { position:relative; }
-    .art-rt-menu { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:50; min-width:200px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.15); padding:6px; }
+    .art-rt-menu { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:50; min-width:200px; background:#ffffff; border:1px solid #e4e4e7; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.14); padding:6px; }
     .art-rt-menu.open { display:block; }
-    .art-rt-menu button { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:none; background:none; border-radius:6px; color:var(--text); font-family:inherit; font-size:.9rem; text-align:left; cursor:pointer; }
-    .art-rt-menu button:hover { background:var(--surface2); }
+    .art-rt-menu button { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:none; background:none; border-radius:6px; color:#27272a; font-family:inherit; font-size:.9rem; text-align:left; cursor:pointer; }
+    .art-rt-menu button:hover { background:#f4f4f5; }
     .art-rt-menu button strong { font-weight:700; }
-    .art-rt-check { width:14px; color:var(--accent); font-weight:700; }
+    .art-rt-check { width:14px; color:#16a34a; font-weight:700; }
     .art-rt-menu button:not(.is-active) .art-rt-check { visibility:hidden; }
   
-    /* ── Éditeur d'article : une seule zone de texte, mise en forme dans la barre ── */
-    .art-surface { min-height:360px; padding:18px 20px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:1rem; line-height:1.75; color:var(--text); outline:none; }
-    .art-surface:focus { border-color:var(--border-strong); }
-    .art-surface:empty::before { content:attr(data-placeholder); color:var(--muted); pointer-events:none; }
-    .art-surface h2 { font-size:1.6rem; font-weight:700; line-height:1.25; margin:18px 0 8px; }
-    .art-surface h3 { font-size:1.25rem; font-weight:700; margin:14px 0 6px; }
+    /* ── Éditeur d'article : zone de texte claire type Google Docs, mise en forme dans la barre ── */
+    .art-surface { min-height:380px; padding:22px 24px 30px; background:#ffffff; border:1px solid #e4e4e7; border-top:none; border-radius:0 0 10px 10px; font-size:1rem; line-height:1.75; color:#18181b; outline:none; caret-color:var(--accent); }
+    .art-surface:focus { border-color:#d4d4d8; }
+    .art-surface:empty::before { content:attr(data-placeholder); color:#a1a1aa; pointer-events:none; }
+    .art-surface h2 { font-size:1.6rem; font-weight:700; line-height:1.25; margin:18px 0 8px; color:#18181b; }
+    .art-surface h3 { font-size:1.25rem; font-weight:700; margin:14px 0 6px; color:#18181b; }
+    .art-surface h4 { font-size:1.08rem; font-weight:700; margin:12px 0 5px; color:#27272a; }
     .art-surface p { margin:0 0 10px; }
-    .art-surface blockquote { border-left:3px solid var(--accent2); margin:12px 0; padding:4px 14px; color:var(--muted); }
+    .art-surface blockquote { border-left:3px solid #d4d4d8; margin:12px 0; padding:4px 14px; color:#52525b; }
     .art-surface ul, .art-surface ol { padding-left:24px; margin:0 0 10px; }
     .art-surface img { max-width:100%; border-radius:8px; display:block; margin:10px 0; }
-    .art-surface code { background:var(--surface2); padding:1px 5px; border-radius:4px; font-size:.9em; }
+    .art-surface code { background:#f4f4f5; padding:1px 5px; border-radius:4px; font-size:.9em; color:#18181b; }
     .art-surface a { color:var(--accent); }
-    .art-surface hr { border:none; border-top:1px solid var(--border); margin:16px 0; }
+    .art-surface hr { border:none; border-top:1px solid #e4e4e7; margin:16px 0; }
   </style>
   <link rel="stylesheet" href="/css/themes.css">
 
@@ -2576,6 +2579,7 @@
             <button type="button" data-style="paragraph" onclick="artRtSetStyle('paragraph')"><span class="art-rt-check">✓</span>Paragraphe</button>
             <button type="button" data-style="heading" onclick="artRtSetStyle('heading')"><span class="art-rt-check">✓</span><strong>Titre 1</strong></button>
             <button type="button" data-style="subheading" onclick="artRtSetStyle('subheading')"><span class="art-rt-check">✓</span><strong>Titre 2</strong></button>
+            <button type="button" data-style="subsubheading" onclick="artRtSetStyle('subsubheading')"><span class="art-rt-check">✓</span><strong>Titre 3</strong></button>
           </div>
         </div>
         <span class="art-rt-sep"></span>
@@ -2583,16 +2587,15 @@
         <button type="button" class="art-rt-btn" onclick="artRtFormat('italique')" title="Italique"><i>I</i></button>
         <button type="button" class="art-rt-btn" onclick="artRtFormat('code')" title="Code"><span>&lt;/&gt;</span></button>
         <span class="art-rt-sep"></span>
-        <button type="button" class="art-rt-btn" disabled title="Bloc de code (bientôt disponible)"><span>&lt;/&gt; ▾</span></button>
         <button type="button" class="art-rt-btn" onclick="artRtFormat('lien')" title="Lien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19"/></svg></button>
         <button type="button" class="art-rt-btn" onclick="artRtInsert('ul')" title="Liste à puces"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
         <button type="button" class="art-rt-btn" onclick="artRtInsert('ol')" title="Liste numérotée"><span>1.</span></button>
         <span class="art-rt-sep"></span>
         <button type="button" class="art-rt-btn" onclick="artRtInsert('image')" title="Image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></button>
-        <button type="button" class="art-rt-btn" onclick="artRtInsert('quote')" title="Citation"><span>“</span></button>
+        <button type="button" class="art-rt-btn" onclick="artRtInsert('quote')" title="Citation"><span style="font-family:Georgia,serif;font-size:1.1rem;line-height:1">“</span></button>
         <span class="art-rt-sep"></span>
-        <button type="button" class="art-rt-btn" onclick="artUndo()" title="Annuler">↶</button>
-        <button type="button" class="art-rt-btn" onclick="artRedo()" title="Rétablir">↷</button>
+        <button type="button" class="art-rt-btn" onclick="artUndo()" title="Annuler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+        <button type="button" class="art-rt-btn" onclick="artRedo()" title="Rétablir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
       </div>
 
       <div id="art-surface" class="art-surface" contenteditable="true" spellcheck="true" data-placeholder="Commencez à écrire votre article…"></div>
@@ -6800,5 +6803,41 @@
   </div>
 </div>
 
+
+<script>
+/* Sécurité éditeur : si le JS principal ne connaît pas le style « subsubheading »
+   (option « Titre 3 »), on applique un repli natif équivalent (bloc <h4>) et on
+   met à jour le libellé / la sélection du menu — sans toucher aux autres styles. */
+(function () {
+  function patchArtRt() {
+    if (typeof window.artRtSetStyle !== 'function' || window.__artRtPatched) return;
+    window.__artRtPatched = true;
+    var orig = window.artRtSetStyle;
+    window.artRtSetStyle = function (style) {
+      if (style === 'subsubheading') {
+        var surface = document.getElementById('art-surface');
+        if (surface) {
+          surface.focus();
+          document.execCommand('formatBlock', false, 'h4');
+        }
+        document.querySelectorAll('#art-rt-menu-style button').forEach(function (b) {
+          b.classList.toggle('is-active', b.dataset.style === 'subsubheading');
+        });
+        var label = document.getElementById('art-rt-style-label');
+        if (label) label.innerHTML = 'Titre 3 <span class="art-rt-caret">▾</span>';
+        if (typeof window.artRtToggleMenu === 'function') {
+          var menu = document.getElementById('art-rt-menu-style');
+          if (menu && menu.classList.contains('open')) window.artRtToggleMenu('style');
+        }
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  if (document.readyState === 'complete') patchArtRt();
+  else window.addEventListener('load', patchArtRt);
+  setTimeout(patchArtRt, 1500);
+})();
+</script>
 </body>
 </html>
