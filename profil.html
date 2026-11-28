@@ -1677,6 +1677,46 @@
     .art-surface code { background:#f4f4f5; padding:1px 5px; border-radius:4px; font-size:.9em; color:#18181b; }
     .art-surface a { color:var(--accent); }
     .art-surface hr { border:none; border-top:1px solid #e4e4e7; margin:16px 0; }
+  
+    /* ── Éditeur d'article : entièrement fluide ── */
+    .fe-body {
+      max-width: none;
+      width: 100%;
+      margin: 0;
+      padding: clamp(12px, 3vw, 40px) clamp(12px, 3vw, 40px) 96px;
+    }
+
+    .fe-header { margin-bottom: clamp(12px, 2vw, 22px); }
+    .fe-hint   { margin-bottom: clamp(10px, 1.5vw, 20px); }
+
+    .fe-card {
+      padding: clamp(14px, 2vw, 24px);
+      margin-bottom: clamp(10px, 1.5vw, 16px);
+    }
+    .fe-card-title { margin-bottom: clamp(10px, 1.5vw, 16px); }
+
+    .fe-field-row { gap: clamp(10px, 1.5vw, 18px); }
+    .fe-dropzone {
+      width: 100%;
+      min-height: clamp(90px, 14vh, 130px);
+      padding: clamp(12px, 2vw, 22px) 12px;
+    }
+
+    .fe-section-label {
+      margin: clamp(14px, 2vw, 26px) 0 clamp(8px, 1vw, 10px);
+      padding-top: clamp(10px, 1.5vw, 16px);
+    }
+
+    /* Zone de rédaction : hauteur proportionnelle à l'écran */
+    .art-surface {
+      min-height: clamp(200px, 45vh, 520px);
+      padding: clamp(14px, 2vw, 30px);
+    }
+
+    /* Sur écrans larges, les champs se rangent côte à côte */
+    @media (min-width: 600px) {
+      .fe-field-row { grid-template-columns: 1fr 1fr; }
+    }
   </style>
   <link rel="stylesheet" href="/css/themes.css">
 
