@@ -1942,7 +1942,7 @@ window.closeSpotlight = closeSpotlight;
 // ── NAVIGATION DEPUIS LES PAGES SECONDAIRES ──
 (function() {
   const hash = window.location.hash.replace('#', '');
-  const pages = ['tools', 'blog', 'gallery', 'favorites'];
+  const pages = ['tools', 'blog', 'gallery'];
   if (pages.includes(hash) && document.getElementById(hash)) {
     window.addEventListener('DOMContentLoaded', () => {
       if (typeof showPage === 'function') showPage(hash);
