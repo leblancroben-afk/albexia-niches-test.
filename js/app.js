@@ -591,7 +591,7 @@ function buildToolCard(t, direct = false) {
           <div class="tool-cat">${catLabel(t.category, state.langue)}</div>
         </div>
         <button class="like-btn" type="button" data-slug="${slugify(t.name)}"
-          onclick="window.toggleToolLike(this)"
+          onclick="window.toggleToolLike(event, this)"
           aria-label="${window.t('home.like.label', state.langue)}"
           title="${window.t('home.like.label', state.langue)}">♡ <span class="like-count">0</span></button>
       </div>
@@ -2276,7 +2276,9 @@ async function hydrateToolLikes() {
     console.warn('[likes] compteurs indisponibles :', e);
   }
 }
-window.toggleToolLike = async function (btn) {
+window.toggleToolLike = async function (event, btn) {
+  // Le bouton est dans une carte cliquable : on empêche la navigation vers la fiche
+  if (event) { event.preventDefault(); event.stopPropagation(); }
   const uid = window._firebaseUser ? window._firebaseUser.uid : null;
   if (!uid) {
     window.location.href = 'profil.html';
