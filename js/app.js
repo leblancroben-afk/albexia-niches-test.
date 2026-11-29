@@ -591,7 +591,7 @@ function buildToolCard(t, direct = false) {
           <div class="tool-cat">${catLabel(t.category, state.langue)}</div>
         </div>
         <button class="like-btn" type="button" data-slug="${slugify(t.name)}"
-          onclick="window.toggleToolLike(event, this)"
+          onclick="event.stopPropagation(); event.preventDefault(); window.toggleToolLike(event, this)"
           aria-label="${window.t('home.like.label', state.langue)}"
           title="${window.t('home.like.label', state.langue)}">♡ <span class="like-count">0</span></button>
       </div>
@@ -2263,11 +2263,13 @@ async function hydrateToolLikes() {
   const btns = document.querySelectorAll('.like-btn[data-slug]');
   if (!btns.length) return;
   try {
-    const { db, collection, getDocs } = await import('./firebase-config.js');
+    const { db, auth, collection, getDocs, onAuthStateChanged } = await import('./firebase-config.js');
+    // onAuthStateChanged se déclenche tout de suite avec l'état courant : on attend la réponse
+    const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
     const snap = await getDocs(collection(db, 'tool_likes'));
     const map = {};
     snap.forEach(d => { map[d.id] = d.data().liked_by || []; });
-    const uid = window._firebaseUser ? window._firebaseUser.uid : null;
+    const uid = user ? user.uid : null;
     btns.forEach(b => {
       const likedBy = map[b.dataset.slug] || [];
       setLikeBtn(b, likedBy.length, !!(uid && likedBy.includes(uid)));
@@ -2279,16 +2281,17 @@ async function hydrateToolLikes() {
 window.toggleToolLike = async function (event, btn) {
   // Le bouton est dans une carte cliquable : on empêche la navigation vers la fiche
   if (event) { event.preventDefault(); event.stopPropagation(); }
-  const uid = window._firebaseUser ? window._firebaseUser.uid : null;
-  if (!uid) {
-    window.location.href = 'profil.html';
-    return;
-  }
   const slug = btn.dataset.slug;
   if (!slug) return;
   btn.disabled = true;
   try {
-    const { db, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove } = await import('./firebase-config.js');
+    const { db, auth, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove, onAuthStateChanged } = await import('./firebase-config.js');
+    const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
+    const uid = user ? user.uid : null;
+    if (!uid) {
+      window.location.href = 'profil.html';
+      return;
+    }
     const ref = doc(db, 'tool_likes', slug);
     const snap = await getDoc(ref);
     const likedBy = snap.exists() ? (snap.data().liked_by || []) : [];
