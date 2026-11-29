@@ -1836,42 +1836,13 @@
     <a class="mobile-tab" href="index.html" style="text-decoration:none">
       <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;"><path d="M2.5 8.2L9 2.8l6.5 5.4V15a.5.5 0 0 1-.5.5h-3.5v-4h-5v4H3a.5.5 0 0 1-.5-.5V8.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span data-i18n="profil.navHome">Accueil</span>
     </a>
-    <button class="mobile-tab active" data-section="collections" onclick="switchSection('collections')">
-      <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;">
-        <path d="M2 4.5C2 3.67 2.67 3 3.5 3H6.5L8.5 5H14.5C15.33 5 16 5.67 16 6.5V13.5C16 14.33 15.33 15 14.5 15H3.5C2.67 15 2 14.33 2 13.5V4.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-      </svg>
-      <span data-i18n="profil.navCollections">Collections</span>
-    </button>
-    <button class="mobile-tab" data-section="avis" onclick="switchSection('avis')">
-      <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;">
-        <path d="M15.5 9C15.5 12.1 12.6 14.5 9 14.5C7.8 14.5 6.7 14.2 5.7 13.7L2.5 14.5L3.5 11.6C2.8 10.9 2.5 10 2.5 9C2.5 5.9 5.4 3.5 9 3.5C12.6 3.5 15.5 5.9 15.5 9Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <span data-i18n="profil.tabReviews">Avis</span>
-    </button>
-    <button class="mobile-tab" data-section="videos" onclick="switchSection('videos')">
-      <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;">
-        <path d="M4 3C4 2.45 4.45 2 5 2H13C13.55 2 14 2.45 14 3V16L9 12.5L4 16V3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-        <path d="M8 6.5L10.5 8L8 9.5V6.5Z" fill="currentColor"/>
-      </svg>
-      <span data-i18n="profil.tabVideos">Vidéos</span>
-    </button>
     <button class="mobile-tab" data-section="soumissions" data-acces-suivi onclick="switchSection('soumissions')">
       <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;">
         <path d="M2.5 9L15.5 2.5L13.5 15L9 12L6.5 14.5V11.5L2.5 9Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
       </svg>
       <span data-i18n="profil.tabSubmissions">Tableau de suivi</span>
     </button>
-    <button class="mobile-tab" data-section="alertes" onclick="switchSection('alertes')">
-      <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.4"/></svg><span data-i18n="profil.tabAlerts">Alertes</span>
-    </button>
-    <button class="mobile-tab" data-section="profil-public" onclick="switchSection('profil-public')">
-      <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;">
-        <circle cx="9" cy="6" r="3" stroke="currentColor" stroke-width="1.4"/>
-        <path d="M3 15c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-      </svg>
-      <span data-i18n="profil.navPublicProfile">Profil public</span>
-    </button>
-    <button class="mobile-tab" data-section="parametres" onclick="switchSection('parametres')">
+    <button class="mobile-tab active" data-section="parametres" onclick="switchSection('parametres')">
       <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle;margin-right:4px;">
         <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/>
         <path d="M9 1v2M9 15v2M1 9h2M15 9h2M3.3 3.3l1.4 1.4M13.3 13.3l1.4 1.4M3.3 14.7l1.4-1.4M13.3 4.7l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
@@ -1915,34 +1886,6 @@
           <span class="sidebar-item-icon"><svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle"><path d="M2.5 8.2L9 2.8l6.5 5.4V15a.5.5 0 0 1-.5.5h-3.5v-4h-5v4H3a.5.5 0 0 1-.5-.5V8.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
           <span class="sidebar-item-label" data-i18n="profil.navHome">Accueil</span>
         </a>
-        <button class="sidebar-item active" data-section="collections" data-tooltip="Collections" data-i18n-tooltip="profil.navCollections" onclick="switchSection('collections')">
-          <span class="sidebar-item-icon">
-            <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle">
-              <path d="M2 4.5C2 3.67 2.67 3 3.5 3H6.5L8.5 5H14.5C15.33 5 16 5.67 16 6.5V13.5C16 14.33 15.33 15 14.5 15H3.5C2.67 15 2 14.33 2 13.5V4.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span class="sidebar-item-label" data-i18n="profil.navCollections">Collections</span>
-          <span class="sidebar-badge" id="col-count">0</span>
-        </button>
-        <button class="sidebar-item" data-section="avis" data-tooltip="Mes Avis" data-i18n-tooltip="profil.navReviews" onclick="switchSection('avis')">
-          <span class="sidebar-item-icon">
-            <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle">
-              <path d="M15.5 9C15.5 12.1 12.6 14.5 9 14.5C7.8 14.5 6.7 14.2 5.7 13.7L2.5 14.5L3.5 11.6C2.8 10.9 2.5 10 2.5 9C2.5 5.9 5.4 3.5 9 3.5C12.6 3.5 15.5 5.9 15.5 9Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span class="sidebar-item-label" data-i18n="profil.navReviews">Mes Avis</span>
-          <span class="sidebar-badge" id="avis-count">0</span>
-        </button>
-        <button class="sidebar-item" data-section="videos" data-tooltip="Vidéos sauvegardées" data-i18n-tooltip="profil.navVideos" onclick="switchSection('videos')">
-          <span class="sidebar-item-icon">
-            <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle">
-              <path d="M4 3C4 2.45 4.45 2 5 2H13C13.55 2 14 2.45 14 3V16L9 12.5L4 16V3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              <path d="M8 6.5L10.5 8L8 9.5V6.5Z" fill="currentColor"/>
-            </svg>
-          </span>
-          <span class="sidebar-item-label" data-i18n="profil.navVideos">Vidéos sauvegardées</span>
-          <span class="sidebar-badge" id="videos-count">0</span>
-        </button>
         <button class="sidebar-item" data-section="soumissions" data-acces-suivi data-tooltip="Mes soumissions" data-i18n-tooltip="profil.navSubmissions" onclick="switchSection('soumissions')">
           <span class="sidebar-item-icon">
             <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle">
@@ -1952,23 +1895,7 @@
           <span class="sidebar-item-label" data-i18n="profil.navSubmissions">Mes soumissions</span>
           <span class="sidebar-badge" id="soum-count">0</span>
         </button>
-        <button class="sidebar-item" data-section="alertes" data-tooltip="Mes alertes" data-i18n-tooltip="profil.navAlerts" onclick="switchSection('alertes')">
-          <span class="sidebar-item-icon">
-            <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle">
-              <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.4"/>
-              <circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.4"/>
-            </svg>
-          </span>
-          <span class="sidebar-item-label" data-i18n="profil.navAlerts">Mes alertes</span>
-          <span class="sidebar-badge" id="alertes-count">0</span>
-        </button>
-        <button class="sidebar-item" data-section="profil-public" data-tooltip="Profil public" data-i18n-tooltip="profil.navPublicProfile" onclick="switchSection('profil-public')">
-          <span class="sidebar-item-icon">
-            <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle"><circle cx="9" cy="6" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M3 15c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          </span>
-          <span class="sidebar-item-label" data-i18n="profil.navPublicProfile">Profil public</span>
-        </button>
-        <button class="sidebar-item" data-section="parametres" data-tooltip="Paramètres" data-i18n-tooltip="profil.navSettings" onclick="switchSection('parametres')">
+        <button class="sidebar-item active" data-section="parametres" data-tooltip="Paramètres" data-i18n-tooltip="profil.navSettings" onclick="switchSection('parametres')">
           <span class="sidebar-item-icon">
             <svg viewBox="0 0 18 18" fill="none" width="16" height="16" style="display:inline-block;vertical-align:middle">
               <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/>
@@ -2006,36 +1933,8 @@
     <main class="profile-main">
 
       <!-- 1. COLLECTIONS -->
-      <div class="profile-section active" id="section-collections">
-        <div class="section-header">
-          <div class="section-title">
-            <svg viewBox="0 0 20 20" fill="none" width="18" height="18" style="display:inline-block;vertical-align:middle">
-              <path d="M2.5 5.5C2.5 4.4 3.4 3.5 4.5 3.5H7.5L9.5 5.5H15.5C16.6 5.5 17.5 6.4 17.5 7.5V14.5C17.5 15.6 16.6 16.5 15.5 16.5H4.5C3.4 16.5 2.5 15.6 2.5 14.5V5.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-            </svg>
-            <span data-i18n="profil.sectionCollections">Mes collections</span>
-          </div>
-        </div>
-        <div id="collections-container">
-          <div class="loader"><div class="spinner"></div> <span data-i18n="profil.loading" data-i18n="profil.loading">Chargement…</span></div>
-        </div>
-      </div>
 
       <!-- 1bis. MES ALERTES -->
-      <div class="profile-section" id="section-alertes">
-        <div class="section-header">
-          <div class="section-title">
-            <svg viewBox="0 0 20 20" fill="none" width="18" height="18" style="display:inline-block;vertical-align:middle">
-              <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/>
-              <circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
-            <span data-i18n="profil.navAlerts">Mes alertes</span>
-          </div>
-          <button class="btn-sm btn-outline" onclick="openNewAlerteModal()" data-i18n="alertes.create">+ Créer une alerte</button>
-        </div>
-        <div id="alertes-container">
-          <div class="loader"><div class="spinner"></div> <span data-i18n="profil.loading" data-i18n="profil.loading">Chargement…</span></div>
-        </div>
-      </div>
 
       <!-- Modale : créer une alerte -->
       <div class="modal-overlay" id="modal-new-alerte">
@@ -2093,35 +1992,8 @@
       <!-- 2. HISTORIQUE QUIZ -->
 
       <!-- 3. MES AVIS -->
-      <div class="profile-section" id="section-avis">
-        <div class="section-header">
-          <div class="section-title">
-            <svg viewBox="0 0 20 20" fill="none" width="18" height="18" style="display:inline-block;vertical-align:middle">
-              <path d="M17.5 10C17.5 13.59 14.14 16.5 10 16.5C8.62 16.5 7.32 16.14 6.2 15.52L2.5 16.5L3.75 13.13C2.96 12.25 2.5 11.17 2.5 10C2.5 6.41 5.86 3.5 10 3.5C14.14 3.5 17.5 6.41 17.5 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span data-i18n="profil.sectionReviews">Mes Avis</span>
-          </div>
-        </div>
-        <div id="avis-container">
-          <div class="loader"><div class="spinner"></div> <span data-i18n="profil.loading" data-i18n="profil.loading">Chargement…</span></div>
-        </div>
-      </div>
 
       <!-- 4. VIDÉOS SAUVEGARDÉES -->
-      <div class="profile-section" id="section-videos">
-        <div class="section-header">
-          <div class="section-title">
-            <svg viewBox="0 0 20 20" fill="none" width="18" height="18" style="display:inline-block;vertical-align:middle">
-              <path d="M4.5 3.5H15.5V16.5L10 12.5L4.5 16.5V3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M9 7L12 9L9 11V7Z" fill="currentColor"/>
-            </svg>
-            <span data-i18n="profil.sectionVideos">Vidéos sauvegardées</span>
-          </div>
-        </div>
-        <div id="saved-videos-container">
-          <div class="loader"><div class="spinner"></div> <span data-i18n="profil.loading" data-i18n="profil.loading">Chargement…</span></div>
-        </div>
-      </div>
 
       <!-- 5. MES CONTRIBUTIONS -->
       <div id="suivi-slot"></div>
@@ -2159,83 +2031,9 @@
 
       <!-- PROFIL PUBLIC -->
       </template>
-      <div class="profile-section" id="section-profil-public">
-        <div class="section-header">
-          <div class="section-title">
-            <svg viewBox="0 0 20 20" fill="none" width="18" height="18" style="display:inline-block;vertical-align:middle"><circle cx="10" cy="7" r="3.5" stroke="currentColor" stroke-width="1.5"/><path d="M3 17c0-3.9 3.1-7 7-7s7 3.1 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <span data-i18n="profil.navPublicProfile">Profil public</span>
-          </div>
-          <a href="./profil-public.html" id="see-public-link" target="_blank"
-             style="font-size:.8rem;color:var(--accent);text-decoration:none;
-                    display:flex;align-items:center;gap:4px;opacity:.8;transition:opacity .15s"
-             onmouseover="this.style.opacity=1" onmouseout="this.style.opacity='.8'">
-            <span data-i18n="profil.viewMyProfile">Voir mon profil</span>
-            <svg viewBox="0 0 12 12" fill="none" width="11" height="11"><path d="M2 10L10 2M10 2H5M10 2V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-          </a>
-        </div>
-
-
-        <!-- Bio + Role -->
-        <div class="public-profile-card">
-          <div style="font-size:.8rem;color:var(--muted);margin-bottom:16px;line-height:1.5" data-i18n="profil.publicInfoNote">
-            Ces informations apparaîtront sur ton profil public, visible par toute la communauté Albexia.
-          </div>
-
-          <div class="pub-field">
-            <div class="pub-label" data-i18n="profil.titleRole">Titre / Rôle</div>
-            <input type="text" id="pub-role" placeholder="Ex : Content Manager Senior · Paris" data-i18n-placeholder="profil.titleRolePlaceholder" maxlength="80">
-          </div>
-
-          <div class="pub-field">
-            <div class="pub-label" data-i18n="profil.shortBio">Bio courte</div>
-            <textarea id="pub-bio" placeholder="Ex : J'aide les marques à scaler leur création de contenu avec l'IA." data-i18n-placeholder="profil.shortBioPlaceholder" maxlength="280"></textarea>
-          </div>
-
-          <div class="pub-field">
-            <div class="pub-label" data-i18n="profil.socialLinks">Liens sociaux</div>
-            <div class="social-fields">
-              <input type="url" id="pub-linkedin" placeholder="linkedin.com/in/…" data-i18n-placeholder="profil.linkedinPlaceholder">
-              <input type="url" id="pub-twitter"  placeholder="x.com/…" data-i18n-placeholder="profil.xPlaceholder">
-              <input type="url" id="pub-website"  placeholder="monsite.com" data-i18n-placeholder="profil.websitePlaceholder">
-            </div>
-          </div>
-
-          <button class="btn-save-pref" onclick="savePublicProfile()" data-i18n="profil.savePublicProfile">
-            Enregistrer le profil public
-          </button>
-        </div>
-
-        <!-- Badges gagnés -->
-        <div style="margin-top:24px">
-          <div class="section-title" style="font-size:.95rem;margin-bottom:4px;display:flex;align-items:center;gap:8px">
-            <span data-i18n="profil.myBadges">Mes badges</span>
-            <span style="position:relative;display:inline-flex" id="badges-info-wrap">
-              <button onclick="toggleBadgesInfo()" aria-label="Comment gagner les badges ?" data-i18n-aria-label="profil.howToEarnBadgesAria"
-                style="width:18px;height:18px;border-radius:50%;border:1px solid var(--border);
-                       background:var(--surface);color:var(--muted);font-size:11px;font-weight:700;
-                       display:flex;align-items:center;justify-content:center;cursor:pointer;
-                       font-family:inherit;padding:0">i</button>
-              <div id="badges-info-tip"
-                style="display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:60;
-                       background:var(--surface2);border:1px solid var(--border);border-radius:10px;
-                       padding:12px 14px;font-size:.78rem;color:var(--muted);line-height:1.5;
-                       width:240px;font-weight:400;box-shadow:0 8px 24px rgba(0,0,0,.65)" data-i18n="profil.badgesInfoTip">
-                Les badges récompensent ta curation, tes avis et ton ancienneté. La plupart se débloquent automatiquement — survole ou clique un badge pour voir sa condition exacte.
-              </div>
-            </span>
-          </div>
-          <div style="font-size:.8rem;color:var(--muted);margin-bottom:16px" data-i18n="profil.grayedBadges">
-            Les badges grisés ne sont pas encore débloqués.
-          </div>
-          <div class="badges-modal-grid" id="badges-preview-container" style="grid-template-columns:repeat(3,1fr)">
-            <!-- injecté par JS -->
-          </div>
-        </div>
-
-      </div>
 
       <!-- 5. PARAMÈTRES -->
-      <div class="profile-section" id="section-parametres">
+      <div class="profile-section active" id="section-parametres">
         <div class="section-header">
           <div class="section-title"><svg class="ic ic-gear" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gear"/></svg> <span data-i18n="profil.settingsTitle">Paramètres</span></div>
         </div>
@@ -3121,21 +2919,8 @@
       // des autres sections (ex: collections) — voir bug résolu où une
       // erreur non catchée dans renderCollections() gelait tout l'écran
       // sur "Chargement..." sans jamais afficher les sections suivantes.
-      try { await loadCollections(); } catch (err) { console.error('Erreur loadCollections:', err); }
-      try { await loadAlertes(); } catch (err) { console.error('Erreur loadAlertes:', err); }
       try { startNotifListener(); } catch (err) { console.error('Erreur startNotifListener:', err); }
-      try { await loadAvis(); } catch (err) { console.error('Erreur loadAvis:', err); }
-      try { await loadSavedVideos(); } catch (err) { console.error('Erreur loadSavedVideos:', err); }
       try { await loadSoumissions(); } catch (err) { console.error('Erreur loadSoumissions:', err); }
-      try {
-        // Badges — calculés UNIQUEMENT sur les collections publiques (cohérent avec profil-public.html)
-        const publicCols = collections.filter(c => c.isPublic === true);
-        const earnedBadges = computeEarnedBadges(userProfile, publicCols, userAvis.length || 0);
-        renderSidebarBadges(earnedBadges);
-        initPrefs(earnedBadges);
-      } catch (err) {
-        console.error('Erreur badges/initPrefs:', err);
-      }
     } else {
       // Pas connecté → montrer le formulaire de connexion
       document.getElementById('auth-wall').style.display    = 'flex';
@@ -6122,11 +5907,7 @@
     if (currentUser) {
       const safe = (label, fn) => { try { fn(); } catch (err) { console.error('[i18n] re-rendu ' + label, err); } };
       safe('hero',          () => renderHero());
-      safe('collections',   () => renderCollections());
-      safe('avis',          () => renderAvis());
       safe('soumissions',   () => renderSoumissions());
-      safe('videos',        () => renderSavedVideos());
-      safe('badges',        () => refreshBadges());
       safe('mes-articles',  () => { if (window.__mesArticlesCache) loadMesArticles(true); });
     }
     if (document.getElementById('notif-modal')?.style.display !== 'none') {
