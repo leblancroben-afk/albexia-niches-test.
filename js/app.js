@@ -590,9 +590,10 @@ function buildToolCard(t, direct = false) {
           <div class="tool-name">${t.name || ''}</div>
           <div class="tool-cat">${catLabel(t.category, state.langue)}</div>
         </div>
-        <button class="fav-btn"
-          onclick="openCollectionPicker(event, ${toolJson})"
-          title="${window.t('idx.addToCollectionTitle', state.langue)}">♡</button>
+        <button class="like-btn" type="button" data-slug="${slugify(t.name)}"
+          onclick="window.toggleToolLike(this)"
+          aria-label="${window.t('home.like.label', state.langue)}"
+          title="${window.t('home.like.label', state.langue)}">♡ <span class="like-count">0</span></button>
       </div>
       <p class="tool-desc">${t.description || ''}</p>
       <div class="tool-foot">
@@ -659,6 +660,7 @@ async function renderRatingsOnCards() {
 const PRICE_FIELD_MAP = { freemium: 'freemium', gratuit: 'free', payant: 'paid' };
 
 function renderTools() {
+  requestAnimationFrame(() => hydrateToolLikes());
   const toolsLangue = filtrerParLangue(state.tools);
 
   // Grille de catégories partagée (identique à l'accueil)
@@ -2250,3 +2252,53 @@ document.addEventListener('DOMContentLoaded', () => {
     attendreOutils();
   };
 })();
+
+/* ═══ « J'aime » sur les outils : compteur visible pour tous, action réservée aux connectés ═══ */
+function setLikeBtn(btn, count, liked) {
+  btn.classList.toggle('liked', !!liked);
+  btn.firstChild.textContent = liked ? '♥ ' : '♡ ';
+  btn.querySelector('.like-count').textContent = count;
+}
+async function hydrateToolLikes() {
+  const btns = document.querySelectorAll('.like-btn[data-slug]');
+  if (!btns.length) return;
+  try {
+    const { db, collection, getDocs } = await import('./firebase-config.js');
+    const snap = await getDocs(collection(db, 'tool_likes'));
+    const map = {};
+    snap.forEach(d => { map[d.id] = d.data().liked_by || []; });
+    const uid = window._firebaseUser ? window._firebaseUser.uid : null;
+    btns.forEach(b => {
+      const likedBy = map[b.dataset.slug] || [];
+      setLikeBtn(b, likedBy.length, !!(uid && likedBy.includes(uid)));
+    });
+  } catch (e) {
+    console.warn('[likes] compteurs indisponibles :', e);
+  }
+}
+window.toggleToolLike = async function (btn) {
+  const uid = window._firebaseUser ? window._firebaseUser.uid : null;
+  if (!uid) {
+    window.location.href = 'profil.html';
+    return;
+  }
+  const slug = btn.dataset.slug;
+  if (!slug) return;
+  btn.disabled = true;
+  try {
+    const { db, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove } = await import('./firebase-config.js');
+    const ref = doc(db, 'tool_likes', slug);
+    const snap = await getDoc(ref);
+    const likedBy = snap.exists() ? (snap.data().liked_by || []) : [];
+    const dejaLike = likedBy.includes(uid);
+    if (!snap.exists()) await setDoc(ref, { liked_by: [uid] });
+    else await updateDoc(ref, { liked_by: dejaLike ? arrayRemove(uid) : arrayUnion(uid) });
+    const n = dejaLike ? likedBy.length - 1 : likedBy.length + 1;
+    setLikeBtn(btn, n, !dejaLike);
+  } catch (e) {
+    console.error('[likes] action impossible :', e);
+    showToast(window.t('home.like.error', state.langue));
+  } finally {
+    btn.disabled = false;
+  }
+};
