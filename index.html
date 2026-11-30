@@ -820,6 +820,10 @@ function handleFooterNewsletter(e) {
       });
       const data = await res.json();
       if (!res.ok || !data.checkout_url) {
+        // Un jeton Turnstile ne sert qu'une fois : on repart avec un captcha neuf
+        turnstileToken = null;
+        window.__turnstileTok = null;
+        try { if (window.turnstile) window.turnstile.reset(); } catch (e) {}
         alert(data.error || "Le paiement n'a pas pu démarrer. Réessayez dans un instant.");
         return;
       }
