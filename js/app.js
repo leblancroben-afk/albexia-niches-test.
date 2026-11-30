@@ -590,10 +590,7 @@ function buildToolCard(t, direct = false) {
           <div class="tool-name">${t.name || ''}</div>
           <div class="tool-cat">${catLabel(t.category, state.langue)}</div>
         </div>
-        <button class="like-btn" type="button" data-slug="${slugify(t.name)}"
-          onclick="event.stopPropagation(); event.preventDefault(); window.toggleToolLike(event, this)"
-          aria-label="${window.t('home.like.label', state.langue)}"
-          title="${window.t('home.like.label', state.langue)}">♡ <span class="like-count">0</span></button>
+        ${likeBtnHtml(slug)}
       </div>
       <p class="tool-desc">${t.description || ''}</p>
       <div class="tool-foot">
@@ -660,7 +657,6 @@ async function renderRatingsOnCards() {
 const PRICE_FIELD_MAP = { freemium: 'freemium', gratuit: 'free', payant: 'paid' };
 
 function renderTools() {
-  requestAnimationFrame(() => hydrateToolLikes());
   const toolsLangue = filtrerParLangue(state.tools);
 
   // Grille de catégories partagée (identique à l'accueil)
@@ -858,6 +854,10 @@ function finalizeAndRenderTools(base) {
 
   // Ratings Firestore (badges visuels) après chaque rendu
   renderRatingsOnCards();
+  // « J'aime » : hydratation APRÈS injection (le rendu peut être asynchrone
+  // quand le tri par note/popularité attend les ratings — d'où l'ancien bug
+  // de compteurs toujours à 0)
+  hydrateToolLikes();
 }
 
 function buildPaginationHTML(current, totalPages, totalItems, shownStart, shownEnd, section, label) {
@@ -1088,6 +1088,7 @@ async function renderTopRated(topEl, tools, lang, empty) {
         <div class="home-top-head">
           <span class="home-top-ico" style="background:${col.bg}">${ico}</span>
           <span class="home-top-name">${escHtmlBlog(x.name)}</span>
+          ${likeBtnHtml(slugify(x.name) || String(x.id))}
         </div>
         <p class="home-top-desc">${escHtmlBlog(x.description)}</p>
         <div class="home-top-foot">
@@ -1096,6 +1097,8 @@ async function renderTopRated(topEl, tools, lang, empty) {
         </div>
       </a>`;
   }).join('') : empty;
+  // « J'aime » après injection des cartes
+  hydrateToolLikes();
 }
 
 // ─────────────────────────────────────────
@@ -1212,6 +1215,7 @@ function renderHome() {
           <a class="home-sp-card" href="${escHtmlBlog(href)}"${ext}${clone ? ' aria-hidden="true" tabindex="-1"' : ''}>
             <span class="home-sp-ico" style="background:${col.bg}">${ico}</span>
             <span class="home-sp-txt"><strong>${escHtmlBlog(x.name)}</strong><small>${escHtmlBlog(catLabel(x.category))}</small></span>
+            ${clone ? '' : likeBtnHtml(slugify(x.name) || String(x.id))}
           </a>`;
       };
       // Boucle sans saccade : les deux moitiés de la piste sont identiques
@@ -1222,6 +1226,7 @@ function renderHome() {
       const fill = list => Array.from({ length: copies }, (_, k) => list.map(x => card(x, k > 0)).join('')).join('');
       row1.innerHTML = fill(sponsored);
       row2.innerHTML = fill([...sponsored].reverse());
+      hydrateToolLikes();
       const dur = (copies / 2) * n * 5; // ~40 px/s
       row1.style.setProperty('--marquee-dur', dur + 's');
       row2.style.setProperty('--marquee-dur', dur + 's');
@@ -1924,6 +1929,7 @@ function renderSpotlight(outils, fromArticle = false) {
   `;
   const toolsGrid = document.getElementById('tools-grid');
   if (toolsGrid) toolsGrid.insertAdjacentElement('beforebegin', panel);
+  hydrateToolLikes();
   showPage('tools');
   setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
 }
@@ -2050,6 +2056,7 @@ if (typeof window.openCollectionPicker === 'undefined') {
         <div class="sc-front-head">
           ${scLogo(tool)}
           <div><b>${tool.name}</b><small>${catLabel(tool.category, lang)}</small></div>
+          ${likeBtnHtml(slugify(tool.name) || String(tool.id))}
         </div>
         <p class="sc-front-desc">${desc}${(tool.description || '').length > 140 ? '…' : ''}</p>
         <div class="sc-front-foot">${scPrice(tool, lang)}${note}</div>
@@ -2097,6 +2104,7 @@ if (typeof window.openCollectionPicker === 'undefined') {
     const stage = zone.querySelector('.showcase-stage');
     stage.classList.remove('is-loading');
     stage.innerHTML = comps.join('');
+    hydrateToolLikes();
     try { localStorage.setItem('albexia_hero_v1', stage.innerHTML); } catch (e) {}
 
     // Pastilles
@@ -2253,45 +2261,85 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 })();
 
-/* ═══ « J'aime » sur les outils : compteur visible pour tous, action réservée aux connectés ═══ */
+/* ════════════════════════════════════════════════════════════
+   « J'AIME » SUR LES OUTILS — SYSTÈME UNIFIÉ
+   ────────────────────────────────────────────────────────────
+   Source de vérité : Firestore `tool_likes/{slug}` (champ liked_by).
+   - Cache mémoire chargé une seule fois, ré-appliqué au DOM après
+     CHAQUE rendu de cartes (grille, top, sponsors, hero, spotlight).
+   - Le bouton est présent sur TOUTES les cartes d'outils d'index.html,
+     quelle que soit la section.
+   - Après un clic, le cache est mis à jour : tous les boutons portant
+     le même slug se synchronisent instantanément.
+   ════════════════════════════════════════════════════════════ */
+
+const _likesState = {
+  map: {},        // slug → [uid, …]
+  loaded: false,
+  loading: null,  // promesse de chargement en cours
+  uid: null,      // uid de l'utilisateur connecté (null sinon)
+};
+
 function setLikeBtn(btn, count, liked) {
   btn.classList.toggle('liked', !!liked);
   btn.firstChild.textContent = liked ? '♥ ' : '♡ ';
   btn.querySelector('.like-count').textContent = count;
 }
-async function hydrateToolLikes() {
-  const btns = document.querySelectorAll('.like-btn[data-slug]');
-  if (!btns.length) return;
-  try {
-    const { db, auth, collection, getDocs, onAuthStateChanged } = await import('./firebase-config.js');
-    // onAuthStateChanged se déclenche tout de suite avec l'état courant : on attend la réponse
-    const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
-    const snap = await getDocs(collection(db, 'tool_likes'));
-    const map = {};
-    snap.forEach(d => { map[d.id] = d.data().liked_by || []; });
-    const uid = user ? user.uid : null;
-    btns.forEach(b => {
-      const likedBy = map[b.dataset.slug] || [];
-      setLikeBtn(b, likedBy.length, !!(uid && likedBy.includes(uid)));
-    });
-  } catch (e) {
-    console.warn('[likes] compteurs indisponibles :', e);
-    alert('DIAGNOSTIC « J\'aime » — lecture des compteurs échouée\ncode : ' + (e.code || '—') + '\nmessage : ' + (e.message || e));
-  }
+
+// Bouton « J'aime » réutilisable dans n'importe quelle carte d'outil
+function likeBtnHtml(slug) {
+  const label = window.t ? window.t('home.like.label', state.langue) : "J'aime";
+  return `<button class="like-btn" type="button" data-slug="${slug}"
+    onclick="event.stopPropagation(); event.preventDefault(); window.toggleToolLike(event, this)"
+    aria-label="${label}" title="${label}">♡ <span class="like-count">0</span></button>`;
 }
+
+// Charge la collection tool_likes une seule fois (puis sert le cache)
+async function refreshToolLikes() {
+  if (_likesState.loaded) return;
+  if (!_likesState.loading) {
+    _likesState.loading = (async () => {
+      const { db, collection, getDocs } = await import('./firebase-config.js');
+      const snap = await getDocs(collection(db, 'tool_likes'));
+      const map = {};
+      snap.forEach(d => { map[d.id] = d.data().liked_by || []; });
+      _likesState.map = map;
+      _likesState.loaded = true;
+    })().catch(e => {
+      _likesState.loading = null; // retry possible au prochain appel
+      console.warn('[likes] compteurs indisponibles :', e);
+    });
+  }
+  await _likesState.loading;
+}
+
+// Applique l'état des likes à tous les boutons présents dans le DOM
+function applyLikesToDOM() {
+  document.querySelectorAll('.like-btn[data-slug]').forEach(b => {
+    const likedBy = _likesState.map[b.dataset.slug] || [];
+    setLikeBtn(b, likedBy.length, !!(_likesState.uid && likedBy.includes(_likesState.uid)));
+  });
+}
+
+// À appeler APRÈS chaque injection de cartes dans le DOM
+async function hydrateToolLikes() {
+  await refreshToolLikes();
+  applyLikesToDOM();
+}
+
 window.toggleToolLike = async function (event, btn) {
   // Le bouton est dans une carte cliquable : on empêche la navigation vers la fiche
   if (event) { event.preventDefault(); event.stopPropagation(); }
   const slug = btn.dataset.slug;
-  if (!slug) return;
+  if (!slug || btn.disabled) return;
   btn.disabled = true;
   try {
     const { db, auth, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove, onAuthStateChanged } = await import('./firebase-config.js');
+    // onAuthStateChanged se déclenche tout de suite avec l'état courant
     const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
     const uid = user ? user.uid : null;
-    console.log('[likes] clic', { slug, uid });
     if (!uid) {
-      alert('DIAGNOSTIC « J\'aime » — aucun utilisateur connecté au moment du clic');
+      if (window.t) alert(window.t('home.like.loginNeeded', state.langue));
       window.location.href = 'profil.html';
       return;
     }
@@ -2301,12 +2349,24 @@ window.toggleToolLike = async function (event, btn) {
     const dejaLike = likedBy.includes(uid);
     if (!snap.exists()) await setDoc(ref, { liked_by: [uid] });
     else await updateDoc(ref, { liked_by: dejaLike ? arrayRemove(uid) : arrayUnion(uid) });
-    const n = dejaLike ? likedBy.length - 1 : likedBy.length + 1;
-    setLikeBtn(btn, n, !dejaLike);
+    // Mise à jour du cache → tous les boutons du même slug se synchronisent
+    _likesState.map[slug] = dejaLike ? likedBy.filter(u => u !== uid) : [...likedBy, uid];
+    applyLikesToDOM();
   } catch (e) {
     console.error('[likes] action impossible :', e);
-    alert('DIAGNOSTIC « J\'aime » — échec\nslug : ' + slug + '\ncode : ' + (e.code || '—') + '\nmessage : ' + (e.message || e));
+    if (window.t) alert(window.t('home.like.error', state.langue) + '\n(' + (e.code || e.message || e) + ')');
   } finally {
     btn.disabled = false;
   }
 };
+
+// Connexion / déconnexion : ré-applique l'état « liked » partout
+(async () => {
+  try {
+    const { auth, onAuthStateChanged } = await import('./firebase-config.js');
+    onAuthStateChanged(auth, u => {
+      _likesState.uid = u ? u.uid : null;
+      applyLikesToDOM();
+    });
+  } catch (e) { /* firebase indisponible : likes en lecture seule */ }
+})();
