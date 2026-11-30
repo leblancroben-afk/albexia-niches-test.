@@ -5311,3 +5311,14 @@ html, body { overflow-x: clip; }
 .like-btn:hover { color: var(--accent); border-color: var(--accent); transform: scale(1.04); }
 .like-btn.liked { color: var(--accent); border-color: var(--accent); }
 .like-btn:disabled { opacity: .5; cursor: wait; }
+
+/* « J'aime » — présence dans toutes les sections de cartes d'outils */
+.home-top-head .like-btn,
+.sc-front-head .like-btn,
+.home-sp-card .like-btn { margin-left: auto; flex-shrink: 0; }
+
+/* Marquee sponsors : bouton compact pour ne pas casser la ligne */
+.home-sp-card .like-btn { padding: 2px 7px; font-size: .72rem; }
+
+/* Hero showcase : la carte avant est cliquable (le JS gère déjà stopPropagation) */
+.sc-front-head > div { min-width: 0; }
