@@ -2276,6 +2276,7 @@ async function hydrateToolLikes() {
     });
   } catch (e) {
     console.warn('[likes] compteurs indisponibles :', e);
+    alert('DIAGNOSTIC « J\'aime » — lecture des compteurs échouée\ncode : ' + (e.code || '—') + '\nmessage : ' + (e.message || e));
   }
 }
 window.toggleToolLike = async function (event, btn) {
@@ -2288,7 +2289,9 @@ window.toggleToolLike = async function (event, btn) {
     const { db, auth, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove, onAuthStateChanged } = await import('./firebase-config.js');
     const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
     const uid = user ? user.uid : null;
+    console.log('[likes] clic', { slug, uid });
     if (!uid) {
+      alert('DIAGNOSTIC « J\'aime » — aucun utilisateur connecté au moment du clic');
       window.location.href = 'profil.html';
       return;
     }
@@ -2302,7 +2305,7 @@ window.toggleToolLike = async function (event, btn) {
     setLikeBtn(btn, n, !dejaLike);
   } catch (e) {
     console.error('[likes] action impossible :', e);
-    showToast(window.t('home.like.error', state.langue));
+    alert('DIAGNOSTIC « J\'aime » — échec\nslug : ' + slug + '\ncode : ' + (e.code || '—') + '\nmessage : ' + (e.message || e));
   } finally {
     btn.disabled = false;
   }
