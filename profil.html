@@ -3920,11 +3920,11 @@
     const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
     const L = ({
       fr: { titre: 'Mon plan', plan: 'Formule', fin: 'Date de fin', dernier: 'Dernier paiement', montant: 'Montant',
-            rappel: 'Votre formule se termine bientôt. Un rappel vous sera envoyé.', contact: 'Changer de plan', sujet: 'Changement de plan' },
+            rappel: 'Votre formule se termine bientôt. Un rappel vous sera envoyé.', contact: 'Changer de plan', sujet: 'Changement de plan', upgrade: 'Passer à Featured' },
       en: { titre: 'My plan', plan: 'Plan', fin: 'End date', dernier: 'Last payment', montant: 'Amount',
-            rappel: 'Your plan ends soon. A reminder will be sent to you.', contact: 'Change plan', sujet: 'Plan change' },
+            rappel: 'Your plan ends soon. A reminder will be sent to you.', contact: 'Change plan', sujet: 'Plan change', upgrade: 'Upgrade to Featured' },
       es: { titre: 'Mi plan', plan: 'Plan', fin: 'Fecha de fin', dernier: 'Último pago', montant: 'Importe',
-            rappel: 'Tu plan termina pronto. Te enviaremos un recordatorio.', contact: 'Cambiar de plan', sujet: 'Cambio de plan' },
+            rappel: 'Tu plan termina pronto. Te enviaremos un recordatorio.', contact: 'Cambiar de plan', sujet: 'Cambio de plan', upgrade: 'Pasar a Featured' },
     })[langue] || null;
     if (!L) return;
 
@@ -3953,7 +3953,38 @@
       <div class="settings-row"><div class="settings-row-name">${esc(L.dernier)}</div><div class="settings-row-value">${dernier}</div></div>
       <div class="settings-row"><div class="settings-row-name">${esc(L.montant)}</div><div class="settings-row-value">${esc(s.payment_montant ?? '')} $</div></div>
       ${joursRestants <= 7 ? `<p class="fe-hint">${esc(L.rappel)}</p>` : ''}
+      ${s.tier_demande === 'starter' && s.outil_id ? `<div class="settings-row"><button class="btn btn-primary" id="btn-upgrade-featured">${esc(L.upgrade)}</button></div>` : ''}
       <div class="settings-row"><a class="btn btn-ghost" href="mailto:contact@albexia.com?subject=${sujet}">${esc(L.contact)}</a></div>`;
+
+    const bouton = document.getElementById('btn-upgrade-featured');
+    if (bouton) {
+      bouton.addEventListener('click', () => lancerUpgradeFeatured(s.outil_id, bouton));
+    }
+  }
+
+  // Starter -> Featured : le Worker calcule la différence et renvoie vers Freda Pay
+  async function lancerUpgradeFeatured(outilId, bouton) {
+    if (!currentUser) return;
+    bouton.disabled = true;
+    try {
+      const jeton = await currentUser.getIdToken();
+      const res = await fetch('https://albexia-paiement.leblancroben.workers.dev/upgrader-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+        body: JSON.stringify({ outil_id: outilId, tier_cible: 'featured' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.checkout_url) {
+        alert(data.error || 'Changement de plan impossible pour le moment.');
+        return;
+      }
+      window.location.href = data.checkout_url;
+    } catch (e) {
+      console.error('[upgrade] échec :', e);
+      alert('Problème de connexion, réessayez.');
+    } finally {
+      bouton.disabled = false;
+    }
   }
 
   function renderSoumissions() {
