@@ -2090,6 +2090,9 @@
             </div>
           </div>
 
+          <!-- MON PLAN — formule payante active du créateur (lecture seule) -->
+          <div class="settings-card" id="settings-plan-card" style="display:none"></div>
+
           <!-- COMPTE — pas de "Sécurité" : Albexia n'utilise pas de mot de
                passe local, seulement l'auth Google. -->
           <div class="settings-card">
@@ -3702,6 +3705,7 @@
   async function loadSoumissions() {
     try {
       userSoumissions = await getUserSoumissions(currentUser.uid);
+      renderPlanParametres();
       const claims = await getUserClaims_(currentUser.uid);
       userClaimsParOutilId = new Map(claims.map(c => [c.outil_id, c]));
     } catch(e) {
@@ -3905,6 +3909,51 @@
       @media (max-width:700px){.suivi-kpis{grid-template-columns:repeat(2,1fr)}.suivi-table .hide-m{display:none}}
     `;
     document.head.appendChild(st);
+  }
+
+  // ══════════════════════════════════════
+  // MON PLAN (Paramètres) — lecture seule, MVP
+  // ══════════════════════════════════════
+  function renderPlanParametres() {
+    const card = document.getElementById('settings-plan-card');
+    if (!card) return;
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const L = ({
+      fr: { titre: 'Mon plan', plan: 'Formule', fin: 'Date de fin', dernier: 'Dernier paiement', montant: 'Montant',
+            rappel: 'Votre formule se termine bientôt. Un rappel vous sera envoyé.', contact: 'Changer de plan', sujet: 'Changement de plan' },
+      en: { titre: 'My plan', plan: 'Plan', fin: 'End date', dernier: 'Last payment', montant: 'Amount',
+            rappel: 'Your plan ends soon. A reminder will be sent to you.', contact: 'Change plan', sujet: 'Plan change' },
+      es: { titre: 'Mi plan', plan: 'Plan', fin: 'Fecha de fin', dernier: 'Último pago', montant: 'Importe',
+            rappel: 'Tu plan termina pronto. Te enviaremos un recordatorio.', contact: 'Cambiar de plan', sujet: 'Cambio de plan' },
+    })[langue] || null;
+    if (!L) return;
+
+    const actives = (userSoumissions || []).filter(s =>
+      (s.tier_demande === 'starter' || s.tier_demande === 'featured') &&
+      s.payment_status === 'paye' && s.tier_expire_le);
+    if (!actives.length) { card.style.display = 'none'; card.innerHTML = ''; return; }
+
+    actives.sort((a, b) => String(b.payment_confirme_le || '').localeCompare(String(a.payment_confirme_le || '')));
+    const s = actives[0];
+    const LOC = langue === 'en' ? 'en-US' : langue === 'es' ? 'es-ES' : 'fr-FR';
+    const expire = new Date(s.tier_expire_le + 'T00:00:00');
+    const joursRestants = Math.ceil((expire - new Date()) / 86400000);
+    const nomPlan = s.tier_demande === 'featured' ? 'Featured' : 'Starter';
+    const fmt = d => d.toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
+    const dernier = s.payment_confirme_le ? fmt(new Date(s.payment_confirme_le)) : '—';
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const sujet = encodeURIComponent(L.sujet + ' — ' + (s.nom_outil || ''));
+
+    card.style.display = '';
+    card.innerHTML = `
+      <div class="settings-card-title">${esc(L.titre)}</div>
+      <div class="settings-row"><div class="settings-row-name">${esc(L.plan)}</div><div class="settings-row-value">${nomPlan}</div></div>
+      <div class="settings-row"><div class="settings-row-name">${esc(L.fin)}</div><div class="settings-row-value">${fmt(expire)}</div></div>
+      <div class="settings-row"><div class="settings-row-name">${esc(L.dernier)}</div><div class="settings-row-value">${dernier}</div></div>
+      <div class="settings-row"><div class="settings-row-name">${esc(L.montant)}</div><div class="settings-row-value">${esc(s.payment_montant ?? '')} $</div></div>
+      ${joursRestants <= 7 ? `<p class="fe-hint">${esc(L.rappel)}</p>` : ''}
+      <div class="settings-row"><a class="btn btn-ghost" href="mailto:contact@albexia.com?subject=${sujet}">${esc(L.contact)}</a></div>`;
   }
 
   function renderSoumissions() {
@@ -5908,6 +5957,7 @@
       const safe = (label, fn) => { try { fn(); } catch (err) { console.error('[i18n] re-rendu ' + label, err); } };
       safe('hero',          () => renderHero());
       safe('soumissions',   () => renderSoumissions());
+      safe('planParametres', () => renderPlanParametres());
       safe('mes-articles',  () => { if (window.__mesArticlesCache) loadMesArticles(true); });
     }
     if (document.getElementById('notif-modal')?.style.display !== 'none') {
