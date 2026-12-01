@@ -1117,3 +1117,12 @@ export async function notifyToolChange(oldTool, newTool) {
 
   return { alerts: alertsCount, collections: collectionsCount };
 }
+
+/** Paiements et reçus du créateur connecté, du plus récent au plus ancien. */
+export async function getUserPaiements(uid) {
+  const q = query(collection(db, 'paiements'), where('uid', '==', uid));
+  const snap = await getDocs(q);
+  return snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
