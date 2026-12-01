@@ -2093,6 +2093,9 @@
           <!-- MON PLAN — formule payante active du créateur (lecture seule) -->
           <div class="settings-card" id="settings-plan-card" style="display:none"></div>
 
+          <!-- HISTORIQUE DES PAIEMENTS — reçus Albexia -->
+          <div class="settings-card" id="settings-paiements-card" style="display:none"></div>
+
           <!-- COMPTE — pas de "Sécurité" : Albexia n'utilise pas de mot de
                passe local, seulement l'auth Google. -->
           <div class="settings-card">
@@ -2473,7 +2476,7 @@
     updateSkipExitModal, setCollectionPublic,
     getSavedVideos, unsaveVideo,
     updatePublicProfile,
-    createSoumission, getUserSoumissions,
+    createSoumission, getUserSoumissions, getUserPaiements,
     createClaim as createClaim_,
     getUserClaims as getUserClaims_,
     annulerClaim as annulerClaim_,
@@ -3706,6 +3709,7 @@
     try {
       userSoumissions = await getUserSoumissions(currentUser.uid);
       renderPlanParametres();
+      renderHistoriquePaiements();
       const claims = await getUserClaims_(currentUser.uid);
       userClaimsParOutilId = new Map(claims.map(c => [c.outil_id, c]));
     } catch(e) {
@@ -3985,6 +3989,75 @@
     } finally {
       bouton.disabled = false;
     }
+  }
+
+  // ══════════════════════════════════════
+  // HISTORIQUE DES PAIEMENTS (Paramètres) — reçus imprimables
+  // ══════════════════════════════════════
+  async function renderHistoriquePaiements() {
+    const card = document.getElementById('settings-paiements-card');
+    if (!card || !currentUser) return;
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const LOC = langue === 'en' ? 'en-US' : langue === 'es' ? 'es-ES' : 'fr-FR';
+    const L = ({
+      fr: { titre: 'Historique des paiements', vide: 'Aucun paiement pour le moment.', recu: 'Reçu', type: { souscription: 'Souscription', upgrade: 'Upgrade', renouvellement: 'Renouvellement' } },
+      en: { titre: 'Payment history', vide: 'No payment yet.', recu: 'Receipt', type: { souscription: 'Subscription', upgrade: 'Upgrade', renouvellement: 'Renewal' } },
+      es: { titre: 'Historial de pagos', vide: 'Aún no hay pagos.', recu: 'Recibo', type: { souscription: 'Suscripción', upgrade: 'Mejora', renouvellement: 'Renovación' } },
+    })[langue] || null;
+    if (!L) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    let paiements = [];
+    try { paiements = await getUserPaiements(currentUser.uid); }
+    catch (e) { console.error('[paiements] lecture impossible :', e); }
+
+    card.style.display = '';
+    const lignes = paiements.length
+      ? paiements.map(p => `
+        <div class="settings-row">
+          <div class="settings-row-name">${esc(p.numero)} · ${esc(new Date(p.date).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }))}<br>
+            <span class="fe-hint">${esc(p.nom_outil)} · ${esc((p.tier || '').charAt(0).toUpperCase() + (p.tier || '').slice(1))} · ${esc(L.type[p.type] || p.type)}</span></div>
+          <div class="settings-row-value">${esc(p.montant)} $ <button class="btn btn-ghost" data-recu="${esc(p.id)}">${esc(L.recu)}</button></div>
+        </div>`).join('')
+      : `<p class="fe-hint">${esc(L.vide)}</p>`;
+    card.innerHTML = `<div class="settings-card-title">${esc(L.titre)}</div>${lignes}`;
+
+    card.querySelectorAll('[data-recu]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = paiements.find(x => x.id === btn.dataset.recu);
+        if (p) ouvrirRecu(p, LOC);
+      });
+    });
+  }
+
+  // Reçu imprimable : page simple ouverte dans un nouvel onglet, impression du navigateur
+  function ouvrirRecu(p, LOC) {
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const date = new Date(p.date).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
+    const w = window.open('', '_blank');
+    if (!w) { alert('Autorisez les fenêtres pop-up pour voir le reçu.'); return; }
+    w.document.write(`<!doctype html><html lang="${LOC.slice(0, 2)}"><head><meta charset="utf-8">
+      <title>Reçu ${esc(p.numero)}</title>
+      <style>body{font-family:system-ui,sans-serif;color:#191712;max-width:640px;margin:40px auto;padding:0 20px}
+      h1{font-size:22px;margin:0 0 4px} table{width:100%;border-collapse:collapse;margin-top:24px}
+      td{padding:10px 0;border-bottom:1px solid #ddd} td:last-child{text-align:right}
+      .total td{font-weight:700;border-bottom:none}
+      @media print{button{display:none}}</style></head><body>
+      <h1>Albexia</h1>
+      <div>Reçu ${esc(p.numero)}</div>
+      <table>
+        <tr><td>Date</td><td>${esc(date)}</td></tr>
+        <tr><td>Outil</td><td>${esc(p.nom_outil)}</td></tr>
+        <tr><td>Formule</td><td>${esc((p.tier || '').charAt(0).toUpperCase() + (p.tier || '').slice(1))}</td></tr>
+        <tr><td>Type</td><td>${esc(p.type)}</td></tr>
+        <tr><td>Référence de paiement</td><td>${esc(p.reference)}</td></tr>
+        <tr class="total"><td>Montant payé</td><td>${esc(p.montant)} ${esc(p.devise || 'USD')}</td></tr>
+      </table>
+      <p style="margin-top:32px"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button></p>
+    </body></html>`);
+    w.document.close();
   }
 
   function renderSoumissions() {
