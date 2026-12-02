@@ -1126,3 +1126,10 @@ export async function getUserPaiements(uid) {
     .map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
+
+/** Demandes d'upgrade adressées à cet e-mail (le créateur ne voit que les siennes). */
+export async function getDemandesUpgradeEmail(email) {
+  const q = query(collection(db, 'demandes_upgrade'), where('email_demandeur', '==', email));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
