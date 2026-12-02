@@ -2093,6 +2093,9 @@
           <!-- MON PLAN — formule payante active du créateur (lecture seule) -->
           <div class="settings-card" id="settings-plan-card" style="display:none"></div>
 
+          <!-- UPGRADE D'UN OUTIL GRATUIT — autorisé par l'admin, à payer dans les 7 jours -->
+          <div class="settings-card" id="settings-upgrade-card" style="display:none"></div>
+
           <!-- HISTORIQUE DES PAIEMENTS — reçus Albexia -->
           <div class="settings-card" id="settings-paiements-card" style="display:none"></div>
 
@@ -2476,7 +2479,7 @@
     updateSkipExitModal, setCollectionPublic,
     getSavedVideos, unsaveVideo,
     updatePublicProfile,
-    createSoumission, getUserSoumissions, getUserPaiements,
+    createSoumission, getUserSoumissions, getUserPaiements, getDemandesUpgradeEmail,
     createClaim as createClaim_,
     getUserClaims as getUserClaims_,
     annulerClaim as annulerClaim_,
@@ -3710,6 +3713,7 @@
       userSoumissions = await getUserSoumissions(currentUser.uid);
       renderPlanParametres();
       renderHistoriquePaiements();
+      renderUpgradeOutil();
       const claims = await getUserClaims_(currentUser.uid);
       userClaimsParOutilId = new Map(claims.map(c => [c.outil_id, c]));
     } catch(e) {
@@ -3985,6 +3989,66 @@
       window.location.href = data.checkout_url;
     } catch (e) {
       console.error('[upgrade] échec :', e);
+      alert('Problème de connexion, réessayez.');
+    } finally {
+      bouton.disabled = false;
+    }
+  }
+
+  // ══════════════════════════════════════
+  // UPGRADE D'UN OUTIL GRATUIT (Paramètres) — demandes autorisées, à payer
+  // ══════════════════════════════════════
+  async function renderUpgradeOutil() {
+    const card = document.getElementById('settings-upgrade-card');
+    if (!card || !currentUser || !currentUser.email) return;
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const LOC = langue === 'en' ? 'en-US' : langue === 'es' ? 'es-ES' : 'fr-FR';
+    const L = ({
+      fr: { titre: "Upgrade d'outil", texte: 'Votre demande est validée. Payez avant la date limite.', limite: 'Date limite', payer: 'Payer', formule: 'Formule' },
+      en: { titre: 'Tool upgrade', texte: 'Your request is approved. Pay before the deadline.', limite: 'Deadline', payer: 'Pay', formule: 'Plan' },
+      es: { titre: 'Mejora de herramienta', texte: 'Tu solicitud está aprobada. Paga antes de la fecha límite.', limite: 'Fecha límite', payer: 'Pagar', formule: 'Plan' },
+    })[langue] || null;
+    if (!L) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    let demandes = [];
+    try { demandes = await getDemandesUpgradeEmail(currentUser.email); }
+    catch (e) { console.error('[upgrade] lecture impossible :', e); }
+    const ouvertes = demandes.filter(d => d.statut === 'autorisee' && d.date_limite && new Date(d.date_limite) > new Date());
+    if (!ouvertes.length) { card.style.display = 'none'; card.innerHTML = ''; return; }
+
+    card.style.display = '';
+    card.innerHTML = `<div class="settings-card-title">${esc(L.titre)}</div><p class="fe-hint">${esc(L.texte)}</p>` +
+      ouvertes.map(d => {
+        const limite = new Date(d.date_limite).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
+        const nomFormule = d.formule_autorisee === 'featured' ? 'Featured' : 'Starter';
+        return `<div class="settings-row">
+          <div class="settings-row-name">${esc(d.nom_outil)}<br><span class="fe-hint">${esc(L.formule)} : ${nomFormule} · ${esc(L.limite)} : ${limite}</span></div>
+          <div class="settings-row-value"><button class="btn btn-primary" data-payer-demande="${esc(d.id)}">${esc(L.payer)}</button></div>
+        </div>`;
+      }).join('');
+
+    card.querySelectorAll('[data-payer-demande]').forEach(btn => {
+      btn.addEventListener('click', () => payerUpgradeOutil(btn.dataset.payerDemande, btn));
+    });
+  }
+
+  async function payerUpgradeOutil(demandeId, bouton) {
+    if (!currentUser) return;
+    bouton.disabled = true;
+    try {
+      const jeton = await currentUser.getIdToken();
+      const res = await fetch('https://albexia-paiement.leblancroben.workers.dev/payer-upgrade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+        body: JSON.stringify({ demande_id: demandeId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.checkout_url) { alert(data.error || 'Paiement impossible pour le moment.'); return; }
+      window.location.href = data.checkout_url;
+    } catch (e) {
+      console.error('[upgrade] paiement :', e);
       alert('Problème de connexion, réessayez.');
     } finally {
       bouton.disabled = false;
