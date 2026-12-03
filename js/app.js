@@ -2375,3 +2375,111 @@ window.toggleToolLike = async function (event, btn, retour = false) {
     });
   } catch (e) { /* firebase indisponible : likes en lecture seule */ }
 })();
+
+
+/* ════════════════════════════════════════════════════════════
+   PROFIL — ACCÈS CRÉATEUR & ROBOT « ESPACE RÉSERVÉ »
+   ────────────────────────────────────────────────────────────
+   1) window.albexiaSetProfilAccess(true|false)
+      À appeler depuis la vérification d'accès créateur existante
+      (ex. après contrôle des revendications/plan) :
+          window.albexiaSetProfilAccess(utilisateurEstCreateur);
+      Sans appel, l'accès reste « refusé » par défaut (le robot
+      s'affiche, les boutons cloche / accueil / suivi / params
+      sont masqués) — conforme à la règle « rien à afficher
+      tant que l'accès n'est pas confirmé ».
+
+   2) Détection automatique : si le code existant masque déjà
+      l'entrée [data-acces-suivi], on en déduit l'accès sans
+      aucune modification de son côté.
+
+   3) Robot : storyboard 3 phases rejoué à chaque affichage
+      (feuilletage → tête levée → bulle avec les 2 liens).
+   ════════════════════════════════════════════════════════════ */
+(function () {
+  var PAGE_ID = 'profile-page';
+  var accessGranted = false;   // une fois true, ne revient jamais à false
+  var accessRefused = false;   // au moins un signal « sans accès » détecté
+
+  function pageEl() { return document.getElementById(PAGE_ID); }
+
+  /* ── Lecture de l'animation (rejeu propre à chaque affichage) ── */
+  function playRobotScene() {
+    var scene = document.querySelector('#profil-reserve .robot-scene');
+    if (!scene) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    scene.classList.remove('play');
+    void scene.getBoundingClientRect(); /* reflow : relance les keyframes */
+    scene.classList.add('play');
+  }
+
+  /* ── Applique/retire l'état « sans accès » ── */
+  function applyProfilAccess(hasAccess) {
+    var page = pageEl();
+    if (!page) return;
+    if (hasAccess) {
+      accessGranted = true;
+      page.classList.remove('no-access');
+      return;
+    }
+    accessRefused = true;
+    page.classList.add('no-access');
+    playRobotScene();
+  }
+
+  /* Détection automatique : l'entrée [data-acces-suivi] est-elle masquée
+     par le code d'accès existant ? (desktop OU mobile : exactement l'un
+     des deux est visible selon la media query). */
+  function detectSuiviVisible() {
+    var items = document.querySelectorAll('.sidebar-item[data-acces-suivi], .mobile-tab[data-acces-suivi]');
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].offsetParent !== null) return true;
+    }
+    return items.length ? false : null;
+  }
+
+  /* Surveille pendant 20 s après affichage du profil :
+     - entrée suivi visible  → accès confirmé (définitif)
+     - entrée suivi masquée  → sans accès (le robot s'affiche) */
+  function watchAccess() {
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      var page = pageEl();
+      if (!page || getComputedStyle(page).display === 'none' || tries > 40) {
+        clearInterval(timer);
+        return;
+      }
+      if (accessGranted) { clearInterval(timer); return; }
+      var visible = detectSuiviVisible();
+      if (visible === true) {
+        applyProfilAccess(true);
+        clearInterval(timer);
+      } else if (visible === false) {
+        applyProfilAccess(false); /* on continue de surveiller */
+      }
+    }, 500);
+  }
+
+  /* Rejeu de l'animation quand l'utilisateur sans accès ouvre
+     la section Paramètres (desktop comme mobile). */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-section="parametres"]') : null;
+    if (t && pageEl() && pageEl().classList.contains('no-access')) {
+      setTimeout(playRobotScene, 60);
+    }
+  });
+
+  /* API publique — point d'intégration explicite pour la vérification
+     d'accès créateur existante (prioritaire sur la détection). */
+  window.albexiaSetProfilAccess = applyProfilAccess;
+  window.albexiaPlayRobotScene  = playRobotScene;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!pageEl()) return; /* page profil uniquement */
+    /* État initial strict : sans accès tant que rien n'est confirmé —
+       cloche, onglets cloche/accueil/suivi/params masqués, robot affiché. */
+    applyProfilAccess(false);
+    watchAccess();
+  });
+})();
