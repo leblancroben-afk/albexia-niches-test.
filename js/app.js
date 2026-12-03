@@ -2327,7 +2327,7 @@ async function hydrateToolLikes() {
   applyLikesToDOM();
 }
 
-window.toggleToolLike = async function (event, btn) {
+window.toggleToolLike = async function (event, btn, retour = false) {
   // Le bouton est dans une carte cliquable : on empêche la navigation vers la fiche
   if (event) { event.preventDefault(); event.stopPropagation(); }
   const slug = btn.dataset.slug;
@@ -2339,9 +2339,14 @@ window.toggleToolLike = async function (event, btn) {
     const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
     const uid = user ? user.uid : null;
     if (!uid) {
-      if (window.t) alert(window.t('home.like.loginNeeded', state.langue));
-      window.location.href = 'profil.html';
-      return;
+      // Connexion dans la page (fenêtre Google), sans quitter la page
+      if (retour) { alert('Connexion impossible pour le moment. Réessayez.'); return; }
+      const { loginWithGoogle } = await import('./auth.js');
+      const res = await loginWithGoogle();
+      if (!res.ok) { alert(res.error || 'Connexion annulée.'); return; }
+      // Connecté : on poursuit le « J'aime » là où l'utilisateur était
+      btn.disabled = false;
+      return window.toggleToolLike(event, btn, true);
     }
     const ref = doc(db, 'tool_likes', slug);
     const snap = await getDoc(ref);

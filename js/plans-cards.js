@@ -71,10 +71,12 @@ export const TEXTES_UI = {
 export async function chargerPlans() {
   try {
     const snap = await getDoc(doc(db, 'config', 'plans'));
-    if (!snap.exists()) return PLANS_DEFAUT;
+    if (!snap.exists()) return { ...PLANS_DEFAUT, textes: {}, upgrade: {} };
     const data = snap.data();
     const pick = (obj, cle, defaut) => (obj?.[cle]?.length ? obj[cle] : defaut);
     return {
+      textes: data.textes || {},
+      upgrade: data.upgrade || {},
       standard: {
         features_fr: pick(data.standard, 'features_fr', PLANS_DEFAUT.standard.features_fr),
         features_en: pick(data.standard, 'features_en', PLANS_DEFAUT.standard.features_en),
@@ -125,8 +127,34 @@ const UPGRADE_UI = {
         cta: 'Contáctanos', href: 'mailto:contact@albexia.com?subject=' + encodeURIComponent('Upgrade de mi herramienta') },
 };
 
-function carteUpgrade(langue) {
-  const u = UPGRADE_UI[langue] || UPGRADE_UI.fr;
+/** Correspondance entre les clés de l'admin et les champs de TEXTES_UI. */
+const CHAMPS_TEXTES = {
+  'std-desc': ['std', 'desc'], 'std-sub': ['std', 'sub'], 'std-cta': ['std', 'cta'],
+  'starter-desc': ['starter', 'desc'], 'starter-sub': ['starter', 'sub'], 'starter-cta': ['starter', 'cta'],
+  'featured-desc': ['featured', 'desc'], 'featured-sub': ['featured', 'sub'], 'featured-cta': ['featured', 'cta'],
+  'note': ['plansNote'], 'unavail': ['unavailable'],
+};
+
+/** Applique les textes saisis dans l'admin ; un champ vide garde le texte d'origine. */
+function appliquerTextes(t, textes, l) {
+  const out = JSON.parse(JSON.stringify(t));
+  for (const [cle, chemin] of Object.entries(CHAMPS_TEXTES)) {
+    const v = textes?.[cle]?.[l];
+    if (!v) continue;
+    if (chemin.length === 1) out[chemin[0]] = v;
+    else out[chemin[0]][chemin[1]] = v;
+  }
+  return out;
+}
+
+function carteUpgrade(langue, config = {}) {
+  const base = UPGRADE_UI[langue] || UPGRADE_UI.fr;
+  const u = {
+    titre: config?.titre?.[langue] || base.titre,
+    texte: config?.texte?.[langue] || base.texte,
+    cta: config?.cta?.[langue] || base.cta,
+    href: config?.email ? 'mailto:' + config.email + '?subject=' + encodeURIComponent(base.href.split('subject=')[1] ? decodeURIComponent(base.href.split('subject=')[1]) : 'Upgrade') : base.href,
+  };
   return `
     <div class="plan-card plan-card-upgrade">
       <div class="plan-name">${u.titre}</div>
@@ -138,7 +166,7 @@ function carteUpgrade(langue) {
 
 function rendreCartesPlans(plans, onSelectFnName, langue = 'fr') {
   const l = ['fr', 'en', 'es'].includes(langue) ? langue : 'fr';
-  const t = TEXTES_UI[l];
+  const t = appliquerTextes(TEXTES_UI[l], plans.textes, l);
   const li = arr => arr.map(f => `<li>${echapperHtml(f)}</li>`).join('');
   const feat = obj => obj[`features_${l}`]?.length ? obj[`features_${l}`] : obj.features_fr;
   const badge = obj => obj[`badge_${l}`] || obj.badge_fr;
@@ -175,7 +203,7 @@ function rendreCartesPlans(plans, onSelectFnName, langue = 'fr') {
       ${carteGratuite}
       ${cartePayante('starter', plans.starter, t.starter)}
       ${cartePayante('featured', plans.featured, t.featured, true)}
-      ${carteUpgrade(langue = 'fr')}
+      ${carteUpgrade(l, plans.upgrade)}
     </div>
     <p class="plans-note">${t.plansNote}</p>
   `;
