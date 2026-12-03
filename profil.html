@@ -1719,56 +1719,75 @@
     }
   </style>
   <style id="robot-empty-styles">
-    /* Robot Albexia — nouvelle composition, sans arrière-plan */
+    /* Reading Robot — conversion SVG/CSS de la composition fournie */
     .profil-reserve { max-width: 520px; margin: 0 auto; padding: 28px 12px 48px; }
-    .robot-scene { position: relative; margin: 0 auto; max-width: 420px; }
-    .robot-svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; overflow: visible; }
+    .robot-scene { position: relative; width: min(100%, 500px); aspect-ratio: 1; margin: 0 auto; overflow: visible; }
+    .robot-svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .robot-bubble {
-      position: relative; background: var(--surface, #16161F);
-      border: 1px solid var(--border, #26263A); border-radius: 14px;
-      padding: 18px 20px 14px; text-align: left;
-      box-shadow: 0 14px 34px rgba(0,0,0,.22); margin-bottom: 18px;
+      position: absolute; z-index: 3; top: 1%; right: 1%; width: min(286px, 62%);
+      box-sizing: border-box; background: var(--surface, #fff); color: var(--text, #242330);
+      border: 1px solid var(--border, #dedde5); border-radius: 25px;
+      padding: 12px 15px 10px; text-align: left; margin: 0;
+      box-shadow: 0 8px 22px rgba(45, 35, 45, .12);
+      opacity: 0; transform: scale(.2); transform-origin: 85% 100%;
     }
-    .robot-bubble::after {
-      content: ''; position: absolute; left: 50%; bottom: -8.5px;
-      width: 15px; height: 15px; background: var(--surface, #16161F);
-      border-right: 1px solid var(--border, #26263A);
-      border-bottom: 1px solid var(--border, #26263A);
-      transform: translateX(-50%) rotate(45deg);
-    }
-    .bb-line { margin: 0 0 9px; font-size: .88rem; line-height: 1.6; color: var(--text, #F0F0F5); }
+    .robot-bubble::after { content: ''; position: absolute; left: 24%; bottom: -7px; width: 13px; height: 13px;
+      background: var(--surface, #fff); border-right: 1px solid var(--border, #dedde5);
+      border-bottom: 1px solid var(--border, #dedde5); transform: rotate(45deg); }
+    .bb-line { margin: 0 0 6px; font-size: clamp(10px, 2.35vw, 12px); line-height: 1.42; color: var(--text, #242330); }
     .bb-line:last-child { margin-bottom: 0; }
-    .bb-1 { font-weight: 600; }
-    .bb-link { color: var(--accent, #FF6B9D); font-weight: 700; text-decoration: none; border-bottom: 1.5px dashed var(--accent, #FF6B9D); padding-bottom: 1px; transition: background .15s, border-bottom-style .15s; }
-    .bb-link:hover { background: rgba(255,107,157,.12); border-bottom-style: solid; }
-    .robot-head { transform-box: fill-box; transform-origin: 50% 100%; }
-    .eyes { transform-box: view-box; }
-    .eye { transform-box: fill-box; transform-origin: 50% 50%; }
+    .bb-1 { font-weight: 650; }
+    .bb-link { color: var(--accent, #e85e91); font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
+    .bb-link:hover { border-bottom-style: solid; }
+    .robot-rig { transform-origin: 250px 310px; }
+    .robot-head-group { transform-box: view-box; transform-origin: 250px 266px; }
+    .robot-eyes { transform-box: view-box; transform-origin: 250px 218px; }
+    .robot-antenna { transform-box: view-box; transform-origin: 250px 162px; }
+    .robot-hand-left, .robot-hand-right { transform-box: view-box; }
     #profile-page.access-pending { visibility: hidden; }
     @media (prefers-reduced-motion: no-preference) {
-      .robot-scene.play { animation: sceneIn .6s ease both; }
-      .robot-scene.play .robot-head { animation: headLift 1.1s ease-out 1.15s both; }
-      .robot-scene.play .eyes { animation: eyesDown 1.1s ease-out 1.15s both; }
-      .robot-scene.play .robot-bubble { animation: bubblePop .5s cubic-bezier(.2,1.3,.4,1) .25s both; }
-      .robot-scene.play .bb-line { opacity: 0; }
-      .robot-scene.play .bb-1 { animation: lineIn .35s ease .55s both; }
-      .robot-scene.play .bb-2 { animation: lineIn .35s ease .9s both; }
-      .robot-scene.play .bb-3 { animation: lineIn .35s ease 1.25s both; }
-      .robot-scene.play .bb-4 { animation: lineIn .35s ease 1.6s both; }
-      .robot-scene .eye { animation: eyeBlink 4.2s ease-in-out infinite; }
-      .robot-svg { animation: idleBob 3.4s ease-in-out infinite; }
-      .robot-body { transform-box: fill-box; transform-origin: 50% 50%; animation: robotBreath 3.4s ease-in-out infinite; }
-      .robot-antenna-light { animation: antennaPulse 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .robot-scene.play .robot-rig { animation: rr-breathe 6s ease-in-out infinite; }
+      .robot-scene.play .robot-head-group { animation: rr-head 6s ease-in-out infinite; }
+      .robot-scene.play .robot-eyes { animation: rr-eyes 6s ease-in-out infinite; }
+      .robot-scene.play .robot-antenna { animation: rr-antenna 6s ease-in-out infinite; }
+      .robot-scene.play .robot-hand-left { animation: rr-hand-left 6s ease-in-out infinite; }
+      .robot-scene.play .robot-hand-right { animation: rr-hand-right 6s ease-in-out infinite; }
+      .robot-scene.play .robot-laptop { animation: rr-laptop 6s ease-in-out infinite; }
+      .robot-scene.play .robot-bubble { animation: rr-bubble 6s ease-in-out infinite; }
+      .robot-scene.play .robot-mouth-neutral { animation: rr-neutral 6s ease-in-out infinite; }
+      .robot-scene.play .robot-smile { animation: rr-smile 6s ease-in-out infinite; }
+      .robot-scene.play .robot-cheeks { animation: rr-cheeks 6s ease-in-out infinite; }
+      .robot-scene.play .robot-laptop-glow { animation: rr-glow 6s ease-in-out infinite; }
     }
-    @keyframes sceneIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    @keyframes headLift { 0% { transform: rotate(8deg) translateY(4px); } 100% { transform: rotate(0) translateY(0); } }
-    @keyframes eyeBlink { 0%, 86%, 100% { transform: scaleY(1); } 90%, 93% { transform: scaleY(.12); } 96% { transform: scaleY(1); } }
-    @keyframes eyesDown { 0% { transform: translateY(3px); } 100% { transform: translateY(0); } }
-    @keyframes idleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-    @keyframes robotBreath { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-1px) scaleY(1.008); } }
-    @keyframes antennaPulse { 0%, 100% { opacity: .65; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
-    @keyframes bubblePop { from { opacity: 0; transform: translateY(12px) scale(.7); } to { opacity: 1; transform: none; } }
-    @keyframes lineIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    @keyframes rr-breathe { 0%,100% { transform: translateY(0) scale(1); } 33%,66% { transform: translateY(-1px) scale(1.008); } }
+    @keyframes rr-head {
+      0%,12%,28%,40%,52%,68% { transform: translateY(0) rotate(0); }
+      9%,21%,33%,45%,57% { transform: translateY(3px) rotate(0); }
+      78% { transform: translateY(-10px) rotate(-7deg); }
+      100% { transform: translateY(-10px) rotate(-6deg); }
+    }
+    @keyframes rr-eyes {
+      0%,12%,24%,36%,48%,60% { transform: translateX(-6px) scaleY(.62); }
+      6%,18%,30%,42%,54% { transform: translateX(6px) scaleY(.62); }
+      72%,82% { transform: translateX(0) scaleY(1); }
+      86% { transform: translateX(0) scaleY(.08); }
+      89%,100% { transform: translateX(0) scaleY(1); }
+    }
+    @keyframes rr-antenna {
+      0%,42%,72% { transform: rotate(0); }
+      11% { transform: rotate(3deg); } 23% { transform: rotate(-3deg); }
+      35% { transform: rotate(2deg); } 51% { transform: rotate(10deg); }
+      58% { transform: rotate(-6deg); } 65% { transform: rotate(3deg); }
+      100% { transform: rotate(-6deg); }
+    }
+    @keyframes rr-hand-left { 0%,29% { transform: translate(0,0); } 10%,20% { transform: translate(0,-6px); } 45%,100% { transform: translate(0,6px); } }
+    @keyframes rr-hand-right { 0%,29% { transform: translate(0,0); } 10%,20% { transform: translate(0,-4px); } 45%,100% { transform: translate(0,6px); } }
+    @keyframes rr-laptop { 0%,43% { transform: translateY(0); } 55%,100% { transform: translateY(6px); } }
+    @keyframes rr-bubble { 0%,57% { opacity: 0; transform: scale(.2); } 62% { opacity: 1; transform: scale(1.06); } 66%,100% { opacity: 1; transform: scale(1); } }
+    @keyframes rr-neutral { 0%,45% { opacity: 1; } 50%,100% { opacity: 0; } }
+    @keyframes rr-smile { 0%,48% { opacity: 0; transform: scale(.4); } 54%,100% { opacity: 1; transform: scale(1); } }
+    @keyframes rr-cheeks { 0%,50% { opacity: 0; } 58%,100% { opacity: .55; } }
+    @keyframes rr-glow { 0%,45% { opacity: .4; } 55%,100% { opacity: .22; } }
     #profile-page.no-access .mobile-tabs { display: none !important; }
     #profile-page.no-access .sidebar-item[data-acces-suivi] { display: none !important; }
     #profile-page.no-access #notif-bell-btn { display: none !important; }
@@ -1776,11 +1795,8 @@
     #profile-page.no-access #section-parametres .section-header { display: none !important; }
     #profile-page.no-access #section-parametres .settings-stack { display: none !important; }
     #profile-page.no-access #profil-reserve { display: block !important; }
-    @media (max-width: 480px) {
-      .robot-bubble { padding: 14px 15px 11px; }
-      .bb-line { font-size: .82rem; }
-      .robot-svg { max-width: 330px; }
-    }
+    @media (max-width: 480px) { .robot-bubble { padding: 9px 11px 8px; border-radius: 19px; } .bb-line { font-size: 10px; } }
+    @media (prefers-reduced-motion: reduce) { .robot-bubble { opacity: 1; transform: none; } }
   </style>
   <link rel="stylesheet" href="/css/themes.css">
 
@@ -2109,75 +2125,65 @@
               <p class="bb-line bb-3">Vous êtes créateur&nbsp;? <a class="bb-link" href="https://albexia.com/soumettre/">Proposez votre première IA&nbsp;→</a></p>
               <p class="bb-line bb-4">Vous êtes un simple visiteur&nbsp;? Pas de panique, <a class="bb-link" href="https://albexia.com/">retournez explorer l'annuaire&nbsp;→</a></p>
             </div>
-            <svg class="robot-svg" viewBox="0 0 500 500" role="img" aria-label="Robot Albexia assis devant un ordinateur portable">
+            <svg class="robot-svg" viewBox="0 0 500 500" role="img" aria-label="Reading Robot Albexia animé, assis devant un ordinateur portable" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="albexia-robot-shell" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D9E5"/>
-                </linearGradient>
-                <linearGradient id="albexia-robot-screen" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#303044"/><stop offset="1" stop-color="#11111B"/>
-                </linearGradient>
-                <linearGradient id="albexia-robot-base" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9C9D8"/>
-                </linearGradient>
+                <linearGradient id="rr-shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f2f2f6"/><stop offset="1" stop-color="#d1d0da"/></linearGradient>
+                <linearGradient id="rr-limb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfd"/><stop offset="1" stop-color="#d0cfda"/></linearGradient>
+                <linearGradient id="rr-laptop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfd"/><stop offset=".5" stop-color="#e6e6ee"/><stop offset="1" stop-color="#c7c6d1"/></linearGradient>
+                <linearGradient id="rr-visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#292735"/><stop offset="1" stop-color="#171620"/></linearGradient>
+                <radialGradient id="rr-pink"><stop offset="0" stop-color="#ff9cbd"/><stop offset="1" stop-color="#ee6b99"/></radialGradient>
+                <filter id="rr-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
               </defs>
-              <!-- jambes repliées : robot assis -->
-              <path d="M190 337 C150 350 119 382 112 410 C108 428 125 440 151 437 L224 426 C246 422 252 404 237 390 L216 345 Z" fill="#D8D8E4" stroke="#BDBDCC" stroke-width="3"/>
-              <path d="M310 337 C350 350 381 382 388 410 C392 428 375 440 349 437 L276 426 C254 422 248 404 263 390 L284 345 Z" fill="#D8D8E4" stroke="#BDBDCC" stroke-width="3"/>
-              <path d="M128 407 C151 393 187 395 216 414 C229 423 220 440 201 444 L142 450 C119 452 108 430 128 407 Z" fill="#F5F5FA" stroke="#BDBDCC" stroke-width="3"/>
-              <path d="M372 407 C349 393 313 395 284 414 C271 423 280 440 299 444 L358 450 C381 452 392 430 372 407 Z" fill="#F5F5FA" stroke="#BDBDCC" stroke-width="3"/>
-              <path d="M142 421 Q170 407 198 429" fill="none" stroke="#FF6B9D" stroke-width="5" stroke-linecap="round"/>
-              <path d="M358 421 Q330 407 302 429" fill="none" stroke="#FF6B9D" stroke-width="5" stroke-linecap="round"/>
-              <!-- corps -->
-              <g class="robot-body">
-                <path d="M171 244 C175 213 202 195 250 195 C298 195 325 213 329 244 L341 340 C343 365 320 382 250 382 C180 382 157 365 159 340 Z" fill="url(#albexia-robot-shell)" stroke="#BDBDCC" stroke-width="3"/>
-                <path d="M197 264 Q250 238 303 264" fill="none" stroke="#FFFFFF" stroke-width="8" opacity=".8" stroke-linecap="round"/>
-                <circle cx="250" cy="292" r="31" fill="#FF6B9D" opacity=".16"/>
-                <circle cx="250" cy="292" r="19" fill="#FF6B9D"/>
-                <circle cx="243" cy="285" r="6" fill="#FFFFFF" opacity=".9"/>
-                <path d="M190 330 Q250 350 310 330" fill="none" stroke="#C6C6D4" stroke-width="3" stroke-linecap="round"/>
-              </g>
-              <!-- bras posés naturellement vers le clavier -->
-              <path d="M180 258 C151 278 144 310 163 339 L207 370" fill="none" stroke="#D9D9E5" stroke-width="28" stroke-linecap="round"/>
-              <path d="M320 258 C349 278 356 310 337 339 L293 370" fill="none" stroke="#D9D9E5" stroke-width="28" stroke-linecap="round"/>
-              <path d="M180 258 C151 278 144 310 163 339" fill="none" stroke="#F8F8FC" stroke-width="8" stroke-linecap="round" opacity=".8"/>
-              <path d="M320 258 C349 278 356 310 337 339" fill="none" stroke="#F8F8FC" stroke-width="8" stroke-linecap="round" opacity=".8"/>
-              <!-- tête et visage -->
-              <g class="robot-head">
-                <rect x="237" y="165" width="26" height="39" rx="12" fill="#C6C6D4"/>
-                <path d="M250 105 L250 77" stroke="#BDBDCC" stroke-width="8" stroke-linecap="round"/>
-                <circle class="robot-antenna-light" cx="250" cy="65" r="15" fill="#FF6B9D" opacity=".25"/>
-                <circle cx="250" cy="65" r="8" fill="#FF6B9D"/>
-                <rect x="151" y="105" width="198" height="145" rx="68" fill="url(#albexia-robot-shell)" stroke="#BDBDCC" stroke-width="3"/>
-                <path d="M177 123 Q250 91 323 123" fill="none" stroke="#FFFFFF" stroke-width="10" opacity=".8" stroke-linecap="round"/>
-                <rect x="173" y="132" width="154" height="91" rx="43" fill="#11111B"/>
-                <path d="M190 144 Q250 128 310 144" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".08" stroke-linecap="round"/>
-                <g class="eyes">
-                  <path class="eye" d="M204 184 Q220 158 236 184" fill="none" stroke="#FF6B9D" stroke-width="8" stroke-linecap="round"/>
-                  <path class="eye" d="M264 184 Q280 158 296 184" fill="none" stroke="#FF6B9D" stroke-width="8" stroke-linecap="round"/>
+              <g class="robot-rig">
+                <ellipse cx="250" cy="436" rx="120" ry="13" fill="#6b5548" opacity=".16" filter="url(#rr-shadow)"/>
+                <!-- jambes et pieds -->
+                <g fill="url(#rr-limb)">
+                  <rect x="193" y="374" width="46" height="44" rx="18"/><rect x="261" y="374" width="46" height="44" rx="18"/>
                 </g>
-                <path d="M240 204 Q250 212 260 204" fill="none" stroke="#FF6B9D" stroke-width="4" stroke-linecap="round"/>
-                <circle cx="164" cy="205" r="8" fill="#FF8FB5" opacity=".65"/>
-                <circle cx="336" cy="205" r="8" fill="#FF8FB5" opacity=".65"/>
-              </g>
-              <!-- ordinateur portable : écran orienté vers le robot, clavier vers l'avant -->
-              <g class="robot-laptop">
-                <path d="M185 286 L315 286 L337 382 Q338 389 329 390 L171 390 Q162 389 163 382 Z" fill="url(#albexia-robot-screen)" stroke="#9292A5" stroke-width="4"/>
-                <path d="M195 298 L305 298 L322 375 L178 375 Z" fill="#191927"/>
-                <path d="M211 314 Q250 298 289 314" fill="none" stroke="#FF6B9D" stroke-width="5" opacity=".7" stroke-linecap="round"/>
-                <circle cx="250" cy="344" r="15" fill="#FF6B9D" opacity=".9"/>
-                <circle cx="245" cy="339" r="4" fill="#FFFFFF"/>
-                <path d="M155 390 L345 390 L366 409 Q369 414 359 416 L141 416 Q131 414 134 409 Z" fill="url(#albexia-robot-base)" stroke="#AFAFBE" stroke-width="3"/>
-                <path d="M178 397 L322 397 L332 407 L168 407 Z" fill="#B8B8C8" opacity=".75"/>
-                <g stroke="#8F8FA2" stroke-width="2" opacity=".8">
-                  <path d="M190 399 L310 399 M183 403 L317 403"/>
-                  <path d="M205 397 L201 405 M225 397 L222 405 M245 397 L244 405 M265 397 L266 405 M285 397 L288 405"/>
+                <g fill="#ed6b98"><rect x="180" y="417" width="64" height="14" rx="7"/><rect x="256" y="417" width="64" height="14" rx="7"/></g>
+                <g fill="url(#rr-shell)"><rect x="180" y="396" width="64" height="30" rx="15"/><rect x="256" y="396" width="64" height="30" rx="15"/></g>
+                <!-- corps, cou, bras et épaules -->
+                <rect x="228" y="257" width="44" height="18" rx="6" fill="#c8c5d0"/>
+                <rect x="175" y="267" width="150" height="126" rx="56" fill="url(#rr-shell)" stroke="#d0ced8" stroke-width="1.5"/>
+                <rect x="190" y="368" width="120" height="12" rx="6" fill="#ed6b98"/>
+                <g transform="rotate(13 170 325)"><rect x="156" y="286" width="28" height="78" rx="14" fill="url(#rr-limb)"/></g>
+                <g transform="rotate(-13 330 325)"><rect x="316" y="286" width="28" height="78" rx="14" fill="url(#rr-limb)"/></g>
+                <g fill="#ed6b98"><circle cx="178" cy="292" r="15"/><circle cx="322" cy="292" r="15"/></g>
+                <!-- halo lumineux de l'ordinateur -->
+                <ellipse class="robot-laptop-glow" cx="250" cy="294" rx="70" ry="17" fill="#ffb5ce" opacity=".35" filter="url(#rr-shadow)"/>
+                <!-- ordinateur portable -->
+                <g class="robot-laptop">
+                  <rect x="152" y="385" width="196" height="14" rx="7" fill="url(#rr-laptop)" stroke="#d0ced8"/>
+                  <rect x="220" y="390" width="60" height="4" rx="2" fill="#aaa8b5"/>
+                  <rect x="168" y="286" width="164" height="98" rx="12" fill="url(#rr-laptop)" stroke="#d0ced8" stroke-width="1.5"/>
+                  <rect x="180" y="301" width="140" height="5" rx="2.5" fill="#fff" opacity=".8"/>
+                  <rect x="175" y="379" width="150" height="8" rx="4" fill="#ed6b98"/>
+                  <circle cx="250" cy="310" r="15" fill="url(#rr-pink)"/><circle cx="245" cy="305" r="4" fill="#fff" opacity=".75"/>
                 </g>
-                <path d="M232 411 L268 411" stroke="#8F8FA2" stroke-width="2" stroke-linecap="round"/>
+                <!-- antenne derrière la tête -->
+                <g class="robot-head-group">
+                  <g class="robot-antenna">
+                    <rect x="247" y="150" width="6" height="26" rx="3" fill="#c8c5d0"/>
+                    <circle cx="250" cy="134" r="10" fill="url(#rr-pink)"/>
+                  </g>
+                  <!-- tête et oreilles -->
+                  <g fill="#ed6b98"><ellipse cx="170" cy="214" rx="12" ry="21"/><ellipse cx="330" cy="214" rx="12" ry="21"/></g>
+                  <rect x="174" y="158" width="152" height="112" rx="48" fill="url(#rr-shell)" stroke="#d0ced8" stroke-width="1.5"/>
+                  <rect x="191" y="178" width="118" height="76" rx="34" fill="url(#rr-visor)"/>
+                  <ellipse cx="220" cy="176" rx="25" ry="6" fill="#fff" opacity=".7"/>
+                  <g class="robot-eyes">
+                    <ellipse cx="222" cy="218" rx="12" ry="15" fill="#ff85ad"/>
+                    <ellipse cx="278" cy="218" rx="12" ry="15" fill="#ff85ad"/>
+                    <circle cx="224" cy="213" r="4" fill="#fff"/><circle cx="280" cy="213" r="4" fill="#fff"/>
+                  </g>
+                  <path class="robot-mouth-neutral" d="M243 242h14" stroke="#ff99ba" stroke-width="4" stroke-linecap="round"/>
+                  <path class="robot-smile" d="M238 239 Q250 251 262 239" fill="none" stroke="#ff99ba" stroke-width="4" stroke-linecap="round" opacity="0"/>
+                  <g class="robot-cheeks" opacity="0" fill="#ff78a5"><ellipse cx="206" cy="236" rx="9" ry="4.5"/><ellipse cx="294" cy="236" rx="9" ry="4.5"/></g>
+                </g>
+                <!-- mains posées près du clavier -->
+                <g class="robot-hand-left"><circle cx="168" cy="362" r="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
+                <g class="robot-hand-right"><circle cx="332" cy="362" r="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
               </g>
-              <!-- petites mains visibles au bord du clavier -->
-              <ellipse cx="178" cy="377" rx="17" ry="12" fill="#F1F1F7" stroke="#BDBDCC" stroke-width="2"/>
-              <ellipse cx="322" cy="377" rx="17" ry="12" fill="#F1F1F7" stroke="#BDBDCC" stroke-width="2"/>
             </svg>
           </div>
         </div>
