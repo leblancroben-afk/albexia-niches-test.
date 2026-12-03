@@ -1719,89 +1719,100 @@
     }
   </style>
   <style id="robot-empty-styles">
-    /* Reading Robot — animation séquentielle, sans arrière-plan */
+    /* Reading Robot — coordonnées et séquence calquées sur la composition 500 × 500 */
     .profil-reserve { max-width: 520px; margin: 0 auto; padding: 28px 12px 48px; }
     .robot-scene { position: relative; width: min(100%, 500px); aspect-ratio: 1; margin: 0 auto; overflow: visible; }
     .robot-svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .robot-bubble {
-      position: absolute; z-index: 3; top: 3.8%; left: 40.8%; right: auto; width: 57.2%;
-      box-sizing: border-box; background: var(--surface, #fff); color: var(--text, #242330);
-      border: 1px solid var(--border, #dedde5); border-radius: 25px;
-      padding: 12px 15px 10px; text-align: left; margin: 0;
-      box-shadow: 0 8px 22px rgba(45, 35, 45, .12);
-      opacity: 0; transform: scale(.2); transform-origin: 85% 100%;
+      position: absolute; z-index: 3; left: 60.4%; top: 11.6%; width: 39.2%; height: 15.6%;
+      box-sizing: border-box; overflow: visible; background: #fff; color: #292735;
+      border: 0; border-radius: 32px; padding: 7px 7px 5px; text-align: left; margin: 0;
+      box-shadow: 0 5px 14px rgba(115, 82, 70, .22);
+      opacity: 0; transform: scale(.02); transform-origin: 0 100%;
     }
-    .robot-bubble::after { content: ''; position: absolute; left: 24%; bottom: -7px; width: 13px; height: 13px;
-      background: var(--surface, #fff); border-right: 1px solid var(--border, #dedde5);
-      border-bottom: 1px solid var(--border, #dedde5); transform: rotate(45deg); }
-    .bb-line { margin: 0 0 6px; font-size: clamp(8px, 2.2vw, 11px); line-height: 1.35; color: var(--text, #242330); }
+    .robot-bubble::after { content: ''; position: absolute; left: -48px; top: 36px; width: 28px; height: 24px;
+      background: #fff; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+    .bb-line { margin: 0 0 2px; font-size: clamp(5.5px, 1.25vw, 6.8px); line-height: 1.15; color: #292735; }
     .bb-line:last-child { margin-bottom: 0; }
     .bb-1 { font-weight: 650; }
-    .bb-link { color: var(--accent, #e85e91); font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
+    .bb-link { color: #d94e83; font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
     .bb-link:hover { border-bottom-style: solid; }
-    /* Décalage demandé pour réserver la zone supérieure à la bulle. */
-    .robot-offset { transform: translateY(60px); }
     .robot-rig { transform-origin: 250px 310px; }
     .robot-head-group { transform-box: view-box; transform-origin: 250px 266px; }
     .robot-eyes { transform-box: view-box; transform-origin: 250px 218px; }
     .robot-antenna { transform-box: view-box; transform-origin: 250px 162px; }
     .robot-hand-left { transform-box: view-box; transform-origin: 168px 362px; }
     .robot-hand-right { transform-box: view-box; transform-origin: 332px 362px; }
+    .robot-laptop { transform-box: view-box; transform-origin: 250px 310px; }
+    .robot-laptop-glow { transform-box: view-box; transform-origin: 250px 294px; }
+    .robot-ground-shadow { transform-box: view-box; transform-origin: 250px 436px; }
     #profile-page.access-pending { visibility: hidden; }
     @media (prefers-reduced-motion: no-preference) {
-      .robot-scene.play .robot-rig { animation: rr-breathe 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-head-group { animation: rr-head 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-eyes { animation: rr-eyes-scan 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-antenna { animation: rr-antenna 3.7s ease-in-out 1 forwards; }
-      /* Les mains suivent directement la formule de tapotement du code source. */
+      .robot-scene.play .robot-rig { animation: rr-breathe 2s linear 3 forwards; }
+      .robot-scene.play .robot-head-group { animation: rr-head 6s linear 1 forwards; }
+      .robot-scene.play .robot-eyes { animation: rr-eyes-scan 6s linear 1 forwards; }
+      .robot-scene.play .robot-antenna { animation: rr-antenna 6s linear 1 forwards; }
       .robot-scene.play .robot-hand-left,
       .robot-scene.play .robot-hand-right { animation: none; }
-      .robot-scene.play .robot-laptop { animation: rr-laptop 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-bubble { animation: rr-bubble 3.7s ease-out 1 forwards; }
-      .robot-scene.play .robot-mouth-neutral { animation: rr-neutral 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-smile { animation: rr-smile 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-cheeks { animation: rr-cheeks 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-laptop-glow { animation: rr-glow 3.7s ease-in-out 1 forwards; }
-      /* Après la séquence : seul le visage reste vivant. */
+      .robot-scene.play .robot-laptop { animation: rr-laptop 6s linear 1 forwards; }
+      .robot-scene.play .robot-bubble { animation: rr-bubble 6s linear 1 forwards; }
+      .robot-scene.play .robot-mouth-neutral { animation: rr-neutral 6s linear 1 forwards; }
+      .robot-scene.play .robot-smile { animation: rr-smile 6s linear 1 forwards; }
+      .robot-scene.play .robot-cheeks { animation: rr-cheeks 6s linear 1 forwards; }
+      .robot-scene.play .robot-laptop-glow { animation: rr-glow 6s linear 1 forwards; }
+      .robot-scene.play .robot-ground-shadow { animation: rr-shadow-pulse 2s linear 3 forwards; }
       .robot-scene.play.settled .robot-eyes { animation: rr-eyes-idle 4.2s ease-in-out infinite; }
       .robot-scene.play.settled .robot-smile { animation: rr-smile-idle 3.6s ease-in-out infinite; }
       .robot-scene.play.settled .robot-cheeks { animation: rr-cheeks-idle 3.6s ease-in-out infinite; }
     }
-    @keyframes rr-breathe { 0% { transform: scale(1); } 45% { transform: scale(1.008); } 100% { transform: scale(1); } }
+    @keyframes rr-breathe { 0%,100% { transform: scale(1); } 25% { transform: scale(1.008); } 50% { transform: scale(1); } 75% { transform: scale(.992); } }
+    @keyframes rr-shadow-pulse { 0%,50%,100% { transform: scaleX(1); } 25% { transform: scaleX(.988); } 75% { transform: scaleX(1.012); } }
     @keyframes rr-head {
-      0%, 18%, 36%, 54% { transform: translateY(0) rotate(0); }
-      9%, 27%, 45% { transform: translateY(3px) rotate(0); }
-      78% { transform: translateY(-10px) rotate(-7deg); }
+      0% { transform: translateY(0) rotate(0); }
+      8.89% { transform: translateY(3px) rotate(0); }
+      15.56% { transform: translateY(0) rotate(0); }
+      21.11% { transform: translateY(3px) rotate(0); }
+      27.78% { transform: translateY(0) rotate(0); }
+      33.33% { transform: translateY(3px) rotate(0); }
+      40% { transform: translateY(0) rotate(0); }
+      53.33% { transform: translateY(-10px) rotate(-7deg); }
+      77.78% { transform: translateY(-8px) rotate(-5deg); }
       100% { transform: translateY(-10px) rotate(-6deg); }
     }
     @keyframes rr-eyes-scan {
-      0%,12%,24%,36%,48%,60% { transform: translateX(-6px) scaleY(.62); }
-      6%,18%,30%,42%,54% { transform: translateX(6px) scaleY(.62); }
-      76%,90%,100% { transform: translateX(0) scaleY(1); }
+      0% { transform: translateX(-6px) scaleY(.62); }
+      6.11% { transform: translateX(6px) scaleY(.62); }
+      12.22% { transform: translateX(-6px) scaleY(.62); }
+      18.33% { transform: translateX(6px) scaleY(.62); }
+      24.44% { transform: translateX(-6px) scaleY(.62); }
+      30.56% { transform: translateX(6px) scaleY(.62); }
+      36.67% { transform: translateX(-2px) scaleY(.62); }
+      41.11% { transform: translateX(0) scaleY(.62); }
+      51.11%,69.44% { transform: translateX(0) scaleY(1); }
+      69.45% { transform: translateX(0) scaleY(.08); }
+      71.67%,100% { transform: translateX(0) scaleY(1); }
     }
     @keyframes rr-eyes-idle {
-      0%, 35%, 100% { transform: translateX(0) scaleY(1); }
-      42% { transform: translateX(2px) scaleY(.08); }
-      47% { transform: translateX(2px) scaleY(1); }
+      0%,35%,100% { transform: translateX(0) scaleY(1); }
+      42%,74% { transform: translateX(2px) scaleY(.08); }
+      47%,79% { transform: translateX(2px) scaleY(1); }
       68% { transform: translateX(-2px) scaleY(1); }
-      74% { transform: translateX(-2px) scaleY(.08); }
-      79% { transform: translateX(-2px) scaleY(1); }
     }
     @keyframes rr-antenna {
-      0%,42%,72% { transform: rotate(0); }
-      11% { transform: rotate(3deg); } 23% { transform: rotate(-3deg); }
-      35% { transform: rotate(2deg); } 51% { transform: rotate(10deg); }
-      58% { transform: rotate(-6deg); } 65% { transform: rotate(3deg); }
-      100% { transform: rotate(-6deg); }
+      0%,42.22%,72.22% { transform: rotate(0); }
+      10.56% { transform: rotate(3deg); } 22.78% { transform: rotate(-3deg); }
+      35% { transform: rotate(2deg); } 51.11% { transform: rotate(10deg); }
+      57.78% { transform: rotate(-6deg); } 65% { transform: rotate(3deg); }
+      72.22%,100% { transform: rotate(0); }
     }
-    @keyframes rr-laptop { 0%, 78% { transform: translateY(0); } 100% { transform: translateY(3px); } }
-    @keyframes rr-bubble { 0%, 92% { opacity: 0; transform: scale(.2); } 98% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
-    @keyframes rr-neutral { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
-    @keyframes rr-smile { 0%, 72% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
-    @keyframes rr-smile-idle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-    @keyframes rr-cheeks { 0%, 76% { opacity: 0; } 100% { opacity: .55; } }
-    @keyframes rr-cheeks-idle { 0%, 100% { opacity: .48; } 50% { opacity: .68; } }
-    @keyframes rr-glow { 0%, 72% { opacity: .4; } 100% { opacity: .18; } }
+    @keyframes rr-laptop { 0%,43.33% { transform: translateY(0); } 54.44%,100% { transform: translateY(6px); } }
+    @keyframes rr-bubble { 0%,57.78% { opacity: 0; transform: scale(.02); } 61.11% { opacity: 1; transform: scale(1); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes rr-neutral { 0%,45.56% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes rr-smile { 0%,47.78% { opacity: 0; transform: scale(.4); } 56.67%,100% { opacity: 1; transform: scale(1); } }
+    @keyframes rr-smile-idle { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes rr-cheeks { 0%,50% { opacity: 0; } 58.89%,100% { opacity: .55; } }
+    @keyframes rr-cheeks-idle { 0%,100% { opacity: .48; } 50% { opacity: .68; } }
+    @keyframes rr-glow { 0% { opacity: .4; } 33.33% { opacity: .4; } 51.11% { opacity: .18; } 100% { opacity: .18; } }
     #profile-page.no-access .mobile-tabs { display: none !important; }
     #profile-page.no-access .sidebar-item[data-acces-suivi] { display: none !important; }
     #profile-page.no-access #notif-bell-btn { display: none !important; }
@@ -1810,9 +1821,8 @@
     #profile-page.no-access #section-parametres .settings-stack { display: none !important; }
     #profile-page.no-access #profil-reserve { display: block !important; }
     @media (max-width: 480px) {
-      .robot-offset { transform: translateY(64px); }
-      .robot-bubble { left: 20%; width: 80%; padding: 8px 9px 7px; border-radius: 17px; }
-      .bb-line { font-size: 8.5px; line-height: 1.2; margin-bottom: 4px; }
+      .robot-bubble { padding: 4px 4px 3px; border-radius: 16px; }
+      .bb-line { font-size: 5.4px; line-height: 1.12; margin-bottom: 1px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .robot-bubble { opacity: 1; transform: none; }
@@ -2149,66 +2159,72 @@
               <p class="bb-line bb-3">Vous êtes créateur&nbsp;? <a class="bb-link" href="https://albexia.com/soumettre/">Proposez votre première IA&nbsp;→</a></p>
               <p class="bb-line bb-4">Vous êtes un simple visiteur&nbsp;? Pas de panique, <a class="bb-link" href="https://albexia.com/">retournez explorer l'annuaire&nbsp;→</a></p>
             </div>
-            <svg class="robot-svg" viewBox="0 0 500 500" role="img" aria-label="Reading Robot Albexia animé, assis devant un ordinateur portable" xmlns="http://www.w3.org/2000/svg">
+            <svg class="robot-svg" viewBox="0 0 500 500" role="img" aria-label="Reading Robot Albexia assis devant un ordinateur portable" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <linearGradient id="rr-shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f2f2f6"/><stop offset="1" stop-color="#d1d0da"/></linearGradient>
-                <linearGradient id="rr-limb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfd"/><stop offset="1" stop-color="#d0cfda"/></linearGradient>
+                <linearGradient id="rr-limb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6d4df"/></linearGradient>
                 <linearGradient id="rr-laptop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfd"/><stop offset=".5" stop-color="#e6e6ee"/><stop offset="1" stop-color="#c7c6d1"/></linearGradient>
                 <linearGradient id="rr-visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#292735"/><stop offset="1" stop-color="#171620"/></linearGradient>
-                <radialGradient id="rr-pink"><stop offset="0" stop-color="#ff9cbd"/><stop offset="1" stop-color="#ee6b99"/></radialGradient>
-                <filter id="rr-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
+                <radialGradient id="rr-pink" cx="0" cy="0" r="1"><stop offset="0" stop-color="#ff9cbd"/><stop offset="1" stop-color="#ee6b99"/></radialGradient>
+                <radialGradient id="rr-leg-fill" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f2f2f6"/><stop offset="1" stop-color="#d1d0da"/></radialGradient>
+                <filter id="rr-shadow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter>
+                <filter id="rr-soft-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
               </defs>
-              <g class="robot-offset">
+              <!-- Fond uni de la composition -->
+              <rect width="500" height="500" fill="#f5ebd9"/>
+              <!-- Ombre indépendante du rig : position [250,436], taille 240 × 26 -->
+              <ellipse class="robot-ground-shadow" cx="250" cy="436" rx="120" ry="13" fill="#6b5445" opacity=".32" filter="url(#rr-shadow)"/>
+              <!-- Rig : origine exacte [250,310] -->
               <g class="robot-rig">
-                <ellipse cx="250" cy="436" rx="120" ry="13" fill="#6b5548" opacity=".16" filter="url(#rr-shadow)"/>
-                <!-- jambes et pieds -->
+                <!-- Jambes -->
                 <g fill="url(#rr-limb)">
-                  <rect x="193" y="374" width="46" height="44" rx="18"/><rect x="261" y="374" width="46" height="44" rx="18"/>
+                  <rect x="193" y="374" width="46" height="44" rx="18"/>
+                  <rect x="261" y="374" width="46" height="44" rx="18"/>
                 </g>
+                <!-- Pieds : semelles roses puis coque -->
                 <g fill="#ed6b98"><rect x="180" y="417" width="64" height="14" rx="7"/><rect x="256" y="417" width="64" height="14" rx="7"/></g>
-                <g fill="url(#rr-shell)"><rect x="180" y="396" width="64" height="30" rx="15"/><rect x="256" y="396" width="64" height="30" rx="15"/></g>
-                <!-- corps, cou, bras et épaules -->
+                <g fill="url(#rr-shell)"><rect x="180" y="397" width="64" height="30" rx="15"/><rect x="256" y="397" width="64" height="30" rx="15"/></g>
+                <!-- Corps, cou, épaules et bras -->
                 <rect x="228" y="257" width="44" height="18" rx="6" fill="#c8c5d0"/>
-                <rect x="175" y="267" width="150" height="126" rx="56" fill="url(#rr-shell)" stroke="#d0ced8" stroke-width="1.5"/>
+                <rect x="175" y="267" width="150" height="126" rx="56" fill="url(#rr-shell)"/>
                 <rect x="190" y="368" width="120" height="12" rx="6" fill="#ed6b98"/>
                 <g transform="rotate(13 170 325)"><rect x="156" y="286" width="28" height="78" rx="14" fill="url(#rr-limb)"/></g>
                 <g transform="rotate(-13 330 325)"><rect x="316" y="286" width="28" height="78" rx="14" fill="url(#rr-limb)"/></g>
                 <g fill="#ed6b98"><circle cx="178" cy="292" r="15"/><circle cx="322" cy="292" r="15"/></g>
-                <!-- halo lumineux de l'ordinateur -->
-                <ellipse class="robot-laptop-glow" cx="250" cy="294" rx="70" ry="17" fill="#ffb5ce" opacity=".35" filter="url(#rr-shadow)"/>
-                <!-- ordinateur portable -->
+                <!-- Halo lumineux de l'ordinateur : centre rig + [0,-16] -->
+                <ellipse class="robot-laptop-glow" cx="250" cy="294" rx="70" ry="17" fill="#ffb8d0" opacity=".4" filter="url(#rr-soft-shadow)"/>
+                <!-- Ordinateur : dimensions et coordonnées de la composition -->
                 <g class="robot-laptop">
-                  <rect x="152" y="385" width="196" height="14" rx="7" fill="url(#rr-laptop)" stroke="#d0ced8"/>
-                  <rect x="220" y="390" width="60" height="4" rx="2" fill="#aaa8b5"/>
+                  <rect x="152" y="385" width="196" height="14" rx="7" fill="url(#rr-laptop)"/>
+                  <rect x="220" y="395" width="60" height="4" rx="2" fill="#aaa8b5"/>
                   <rect x="168" y="288" width="164" height="98" rx="12" fill="url(#rr-laptop)" stroke="#d0ced8" stroke-width="1.5"/>
-                  <rect x="180" y="301" width="140" height="5" rx="2.5" fill="#fff" opacity=".8"/>
-                  <rect x="175" y="379" width="150" height="8" rx="4" fill="#ed6b98"/>
-                  <circle cx="250" cy="310" r="15" fill="url(#rr-pink)"/><circle cx="245" cy="305" r="4" fill="#fff" opacity=".75"/>
+                  <rect x="180" y="291.5" width="140" height="5" rx="2.5" fill="#fff" opacity=".8"/>
+                  <rect x="175" y="382" width="150" height="8" rx="4" fill="#ed6b98"/>
+                  <circle cx="250" cy="334" r="15" fill="url(#rr-pink)"/>
+                  <circle cx="245" cy="329" r="5" fill="#fff" opacity=".7"/>
                 </g>
-                <!-- antenne derrière la tête -->
+                <!-- Tête et antenne -->
                 <g class="robot-head-group">
                   <g class="robot-antenna">
-                    <rect x="247" y="150" width="6" height="26" rx="3" fill="#c8c5d0"/>
-                    <circle cx="250" cy="134" r="10" fill="url(#rr-pink)"/>
+                    <rect x="247" y="33" width="6" height="26" rx="3" fill="#c8c5d0"/>
+                    <circle cx="250" cy="30" r="10" fill="url(#rr-pink)"/>
                   </g>
-                  <!-- tête et oreilles -->
                   <g fill="#ed6b98"><ellipse cx="170" cy="214" rx="12" ry="21"/><ellipse cx="330" cy="214" rx="12" ry="21"/></g>
-                  <rect x="174" y="158" width="152" height="112" rx="48" fill="url(#rr-shell)" stroke="#d0ced8" stroke-width="1.5"/>
+                  <rect x="174" y="158" width="152" height="112" rx="48" fill="url(#rr-shell)"/>
                   <rect x="191" y="178" width="118" height="76" rx="34" fill="url(#rr-visor)"/>
                   <ellipse cx="220" cy="176" rx="25" ry="6" fill="#fff" opacity=".7"/>
                   <g class="robot-eyes">
-                    <ellipse cx="222" cy="218" rx="12" ry="15" fill="#ff85ad"/>
-                    <ellipse cx="278" cy="218" rx="12" ry="15" fill="#ff85ad"/>
-                    <circle cx="224" cy="213" r="4" fill="#fff"/><circle cx="280" cy="213" r="4" fill="#fff"/>
+                    <ellipse cx="222" cy="176" rx="12" ry="15" fill="#ff85ad"/>
+                    <ellipse cx="278" cy="176" rx="12" ry="15" fill="#ff85ad"/>
+                    <circle cx="224" cy="169" r="4" fill="#fff"/><circle cx="280" cy="169" r="4" fill="#fff"/>
                   </g>
                   <path class="robot-mouth-neutral" d="M243 242h14" stroke="#ff99ba" stroke-width="4" stroke-linecap="round"/>
-                  <path class="robot-smile" d="M238 239 Q250 251 262 239" fill="none" stroke="#ff99ba" stroke-width="4" stroke-linecap="round" opacity="0"/>
+                  <path class="robot-smile" d="M238 211 Q250 223 262 211" fill="none" stroke="#ff99ba" stroke-width="4" stroke-linecap="round" opacity="0"/>
                   <g class="robot-cheeks" opacity="0" fill="#ff78a5"><ellipse cx="206" cy="236" rx="9" ry="4.5"/><ellipse cx="294" cy="236" rx="9" ry="4.5"/></g>
                 </g>
-                <!-- Mains : positions et déplacement repris du code de composition -->
-                <g class="robot-hand-left"><ellipse cx="168" cy="362" rx="16" ry="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
-                <g class="robot-hand-right"><ellipse cx="332" cy="362" rx="16" ry="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
-              </g>
+                <!-- Mains : bake(position), centres initiaux [±82,52] depuis le rig -->
+                <g class="robot-hand-left"><ellipse cx="168" cy="362" rx="16" ry="16" fill="url(#rr-pink)"/></g>
+                <g class="robot-hand-right"><ellipse cx="332" cy="362" rx="16" ry="16" fill="url(#rr-pink)"/></g>
               </g>
             </svg>
           </div>
@@ -2674,17 +2690,17 @@
     }
     function animateHands(timestamp) {
       if (startedAt === null) startedAt = timestamp;
-      var frame = Math.min(98, (timestamp - startedAt) / frameDuration);
+      var frame = Math.min(180, (timestamp - startedAt) / frameDuration);
       var low = smoothstep(78, 98, frame) * 6;
       var tapLeft = (1 - smoothstep(56, 70, frame)) * Math.abs(Math.sin(frame * 0.55));
       var tapRight = (1 - smoothstep(56, 70, frame)) * Math.abs(Math.sin(frame * 0.55 + 1.3));
       if (left) left.style.transform = 'translateY(' + (-tapLeft * 8 + low).toFixed(3) + 'px)';
       if (right) right.style.transform = 'translateY(' + (-tapRight * 8 + low).toFixed(3) + 'px)';
-      if (frame < 98) window.requestAnimationFrame(animateHands);
+      if (frame < 180) window.requestAnimationFrame(animateHands);
     }
     window.requestAnimationFrame(animateHands);
     /* La bulle apparaît à la fin de la séquence ; ensuite seul le visage reste animé. */
-    window.setTimeout(function () { scene.classList.add('settled'); }, 3700);
+    window.setTimeout(function () { scene.classList.add('settled'); }, 6000);
   }
 
   /* Affiche (sans accès) ou masque (accès créateur) l'espace réservé.
