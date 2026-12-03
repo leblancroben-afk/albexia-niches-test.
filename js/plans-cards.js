@@ -115,7 +115,28 @@ function echapperHtml(str) {
  * `onSelectFnName` est le nom d'une fonction globale définie par la page
  * hôte, appelée avec le tier ('gratuit'|'starter'|'featured') au clic.
  */
-export function rendreCartesPlans(plans, onSelectFnName, langue = 'fr') {
+export /** Quatrième carte : upgrade pour un outil gratuit déjà présent (contact admin, sans paiement). */
+const UPGRADE_UI = {
+  fr: { titre: 'Upgrade', texte: 'Votre outil est déjà sur Albexia ? Passez à une formule payante pour plus de visibilité.',
+        cta: 'Nous contacter', href: 'mailto:contact@albexia.com?subject=' + encodeURIComponent('Upgrade de mon outil') },
+  en: { titre: 'Upgrade', texte: 'Is your tool already listed on Albexia? Move to a paid plan for more visibility.',
+        cta: 'Contact us', href: 'mailto:contact@albexia.com?subject=' + encodeURIComponent('Tool upgrade') },
+  es: { titre: 'Upgrade', texte: '¿Tu herramienta ya está en Albexia? Pasa a un plan de pago para más visibilidad.',
+        cta: 'Contáctanos', href: 'mailto:contact@albexia.com?subject=' + encodeURIComponent('Upgrade de mi herramienta') },
+};
+
+function carteUpgrade(langue) {
+  const u = UPGRADE_UI[langue] || UPGRADE_UI.fr;
+  return `
+    <div class="plan-card plan-card-upgrade">
+      <div class="plan-name">${u.titre}</div>
+      <p class="plan-desc">${u.texte}</p>
+      <div class="plan-features"></div>
+      <a class="btn-plan" href="${u.href}">${u.cta}</a>
+    </div>`;
+}
+
+function rendreCartesPlans(plans, onSelectFnName, langue = 'fr') {
   const l = ['fr', 'en', 'es'].includes(langue) ? langue : 'fr';
   const t = TEXTES_UI[l];
   const li = arr => arr.map(f => `<li>${echapperHtml(f)}</li>`).join('');
@@ -154,6 +175,7 @@ export function rendreCartesPlans(plans, onSelectFnName, langue = 'fr') {
       ${carteGratuite}
       ${cartePayante('starter', plans.starter, t.starter)}
       ${cartePayante('featured', plans.featured, t.featured, true)}
+      ${carteUpgrade(langue = 'fr')}
     </div>
     <p class="plans-note">${t.plansNote}</p>
   `;
