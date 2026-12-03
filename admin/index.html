@@ -1867,6 +1867,11 @@ Support français|oui|non|bool"></textarea>
         <textarea id="pl-featured-features-es" rows="5"></textarea>
       </fieldset>
 
+      <fieldset style="margin-top:16px"><legend><strong>Textes des cartes et de l'Upgrade</strong></legend>
+        <p style="font-size:12px">Laissez un champ vide pour garder le texte d'origine. Les traductions se font depuis le FR, puis relecture.</p>
+        <div id="pl-textes-container"></div>
+      </fieldset>
+
       <button type="submit" class="btn-primary" id="pl-submit-btn">💾 Enregistrer les plans</button>
     </form>
   </div>
@@ -1948,6 +1953,26 @@ Support français|oui|non|bool"></textarea>
     },
   };
 
+  const PT_CHAMPS = [
+    ['std-desc', 'Gratuit — description'], ['std-sub', 'Gratuit — sous-titre'], ['std-cta', 'Gratuit — bouton'],
+    ['starter-desc', 'Starter — description'], ['starter-sub', 'Starter — sous-titre'], ['starter-cta', 'Starter — bouton'],
+    ['featured-desc', 'Featured — description'], ['featured-sub', 'Featured — sous-titre'], ['featured-cta', 'Featured — bouton'],
+    ['note', 'Note sous les cartes'], ['unavail', 'Libellé « indisponible »'],
+    ['up-titre', 'Upgrade — titre'], ['up-texte', 'Upgrade — texte'], ['up-cta', 'Upgrade — bouton'],
+  ];
+
+  function renderPlansTextesFields() {
+    const c = document.getElementById('pl-textes-container');
+    if (!c || c.childElementCount) return;
+    c.innerHTML = PT_CHAMPS.map(([id, label]) => `
+      <div style="margin:8px 0"><strong>${label}</strong>
+        ${['fr', 'en', 'es'].map(l => `<label style="display:block;font-size:12px">${l.toUpperCase()}
+          <input type="text" id="pt-${id}-${l}" style="width:100%"></label>`).join('')}
+      </div>`).join('') + `
+      <div style="margin:8px 0"><strong>Upgrade — e-mail de contact</strong>
+        <input type="email" id="pt-up-email" placeholder="contact@albexia.com" style="width:100%"></div>`;
+  }
+
   async function loadPlansAdmin() {
     let data;
     try {
@@ -1965,6 +1990,16 @@ Support français|oui|non|bool"></textarea>
     }
     document.getElementById('pl-starter-prix').value  = data.starter?.prix  ?? PLANS_DEFAUT.starter.prix;
     document.getElementById('pl-featured-prix').value = data.featured?.prix ?? PLANS_DEFAUT.featured.prix;
+    renderPlansTextesFields();
+    for (const [id] of PT_CHAMPS) {
+      const estUpgrade = id.startsWith('up-');
+      const cle = estUpgrade ? id.slice(3) : id;
+      for (const l of ['fr', 'en', 'es']) {
+        const v = estUpgrade ? data.upgrade?.[cle]?.[l] : data.textes?.[cle]?.[l];
+        document.getElementById(`pt-${id}-${l}`).value = v || '';
+      }
+    }
+    document.getElementById('pt-up-email').value = data.upgrade?.email || '';
   }
 
   document.getElementById('form-plans').addEventListener('submit', async function(e) {
@@ -1995,9 +2030,19 @@ Support français|oui|non|bool"></textarea>
           features_en: toLignes(val('pl-featured-features-en')),
           features_es: toLignes(val('pl-featured-features-es')),
         },
+        textes: Object.fromEntries(PT_CHAMPS.filter(([id]) => !id.startsWith('up-')).map(([id]) => [id, {
+          fr: val(`pt-${id}-fr`), en: val(`pt-${id}-en`), es: val(`pt-${id}-es`),
+        }])),
+        upgrade: {
+          titre: { fr: val('pt-up-titre-fr'), en: val('pt-up-titre-en'), es: val('pt-up-titre-es') },
+          texte: { fr: val('pt-up-texte-fr'), en: val('pt-up-texte-en'), es: val('pt-up-texte-es') },
+          cta:   { fr: val('pt-up-cta-fr'),   en: val('pt-up-cta-en'),   es: val('pt-up-cta-es') },
+          email: val('pt-up-email') || 'contact@albexia.com',
+        },
         updatedAt: serverTimestamp(),
       };
-      await setDoc(doc(db, 'config', 'plans'), nouveauxPlans);
+      // Fusion : les autres champs du document (y compris ceux d'autres écrans) sont conservés
+      await setDoc(doc(db, 'config', 'plans'), nouveauxPlans, { merge: true });
       showMsg('ok-plans', 'warn-plans', 'ok', '✓ Plans mis à jour (FR/EN/ES) — visibles immédiatement sur soumettre.html et profil.html, et pris en compte au prochain paiement généré.');
     } catch (err) {
       showMsg('warn-plans', 'ok-plans', 'warn', 'Erreur : ' + err.message);
