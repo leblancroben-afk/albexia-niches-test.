@@ -1737,27 +1737,27 @@
     /* ── Bulle de dialogue ── */
     .robot-bubble {
       position: relative;
-      background: var(--surface, #16161F);
-      border: 1px solid var(--border, #26263A);
-      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1px solid #E8E4E8;
+      border-radius: 24px;
       padding: 18px 20px 14px;
       text-align: left;
-      box-shadow: 0 14px 34px rgba(0,0,0,.35);
+      box-shadow: 0 12px 28px rgba(38, 30, 40, .12);
       margin-bottom: 18px;
     }
-    /* Queue de bulle pointant vers la tête du robot */
+    /* Queue de la bulle orientée vers le robot */
     .robot-bubble::after {
       content: '';
       position: absolute;
       left: 50%; bottom: -8.5px;
       width: 15px; height: 15px;
-      background: var(--surface, #16161F);
-      border-right: 1px solid var(--border, #26263A);
-      border-bottom: 1px solid var(--border, #26263A);
+      background: #FFFFFF;
+      border-right: 1px solid #E8E4E8;
+      border-bottom: 1px solid #E8E4E8;
       transform: translateX(-50%) rotate(45deg);
     }
 
-    .bb-line { margin: 0 0 9px; font-size: .88rem; line-height: 1.6; color: var(--text, #F0F0F5); }
+    .bb-line { margin: 0 0 9px; font-size: .88rem; line-height: 1.6; color: #34313B; }
     .bb-line:last-child { margin-bottom: 0; }
     .bb-1 { font-weight: 600; }
 
@@ -2161,7 +2161,7 @@
         <div id="profil-reserve" class="profil-reserve" style="display:none;">
           <div class="robot-scene" id="robot-scene">
             <div class="robot-bubble" role="status">
-              <p class="bb-line bb-1">J'ai cherché partout… mais mon carnet est vide ! <span aria-hidden="true">🧐</span></p>
+              <p class="bb-line bb-1">J'ai cherché partout… mais cet espace est vide ! <span aria-hidden="true">🧐</span></p>
               <p class="bb-line bb-2">Normal&nbsp;: cet espace est réservé à la gestion de vos outils.</p>
               <p class="bb-line bb-3">Vous êtes créateur&nbsp;? <a class="bb-link" href="https://albexia.com/soumettre/">Proposez votre première IA&nbsp;→</a></p>
               <p class="bb-line bb-4">Vous êtes un simple visiteur&nbsp;? Pas de panique, <a class="bb-link" href="https://albexia.com/">retournez explorer l'annuaire&nbsp;→</a></p>
@@ -2180,8 +2180,7 @@
                 <radialGradient id="screenGlow"><stop offset="0" stop-color="#FFB8D0" stop-opacity=".42"/><stop offset="1" stop-color="#FFB8D0" stop-opacity="0"/></radialGradient>
               </defs>
 
-              <!-- Fond beige minimaliste et ombre de contact -->
-              <rect width="500" height="500" fill="#F5EBD9"/>
+              <!-- Ombre de contact douce : aucun arrière-plan ajouté -->
               <ellipse class="ground-shadow" cx="250" cy="444" rx="120" ry="13" fill="#6B5548" opacity=".18"/>
 
               <!-- Jambes et pieds : le robot est bien assis -->
