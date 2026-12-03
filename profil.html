@@ -1724,7 +1724,7 @@
     .robot-scene { position: relative; width: min(100%, 500px); aspect-ratio: 1; margin: 0 auto; overflow: visible; }
     .robot-svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .robot-bubble {
-      position: absolute; z-index: 3; top: 1%; right: 0; width: min(286px, 62%);
+      position: absolute; z-index: 3; top: 3.8%; left: 40.8%; right: auto; width: 57.2%;
       box-sizing: border-box; background: var(--surface, #fff); color: var(--text, #242330);
       border: 1px solid var(--border, #dedde5); border-radius: 25px;
       padding: 12px 15px 10px; text-align: left; margin: 0;
@@ -1734,25 +1734,28 @@
     .robot-bubble::after { content: ''; position: absolute; left: 24%; bottom: -7px; width: 13px; height: 13px;
       background: var(--surface, #fff); border-right: 1px solid var(--border, #dedde5);
       border-bottom: 1px solid var(--border, #dedde5); transform: rotate(45deg); }
-    .bb-line { margin: 0 0 6px; font-size: clamp(10px, 2.35vw, 12px); line-height: 1.42; color: var(--text, #242330); }
+    .bb-line { margin: 0 0 6px; font-size: clamp(8px, 2.2vw, 11px); line-height: 1.35; color: var(--text, #242330); }
     .bb-line:last-child { margin-bottom: 0; }
     .bb-1 { font-weight: 650; }
     .bb-link { color: var(--accent, #e85e91); font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
     .bb-link:hover { border-bottom-style: solid; }
+    /* Décalage demandé pour réserver la zone supérieure à la bulle. */
+    .robot-offset { transform: translateY(60px); }
     .robot-rig { transform-origin: 250px 310px; }
     .robot-head-group { transform-box: view-box; transform-origin: 250px 266px; }
     .robot-eyes { transform-box: view-box; transform-origin: 250px 218px; }
     .robot-antenna { transform-box: view-box; transform-origin: 250px 162px; }
-    .robot-hand-left { transform-box: view-box; transform-origin: 202px 382px; }
-    .robot-hand-right { transform-box: view-box; transform-origin: 298px 382px; }
+    .robot-hand-left { transform-box: view-box; transform-origin: 168px 362px; }
+    .robot-hand-right { transform-box: view-box; transform-origin: 332px 362px; }
     #profile-page.access-pending { visibility: hidden; }
     @media (prefers-reduced-motion: no-preference) {
       .robot-scene.play .robot-rig { animation: rr-breathe 3.7s ease-in-out 1 forwards; }
       .robot-scene.play .robot-head-group { animation: rr-head 3.7s ease-in-out 1 forwards; }
       .robot-scene.play .robot-eyes { animation: rr-eyes-scan 3.7s ease-in-out 1 forwards; }
       .robot-scene.play .robot-antenna { animation: rr-antenna 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-hand-left { animation: rr-hand-left 3.7s ease-in-out 1 forwards; }
-      .robot-scene.play .robot-hand-right { animation: rr-hand-right 3.7s ease-in-out 1 forwards; }
+      /* Les mains suivent directement la formule de tapotement du code source. */
+      .robot-scene.play .robot-hand-left,
+      .robot-scene.play .robot-hand-right { animation: none; }
       .robot-scene.play .robot-laptop { animation: rr-laptop 3.7s ease-in-out 1 forwards; }
       .robot-scene.play .robot-bubble { animation: rr-bubble 3.7s ease-out 1 forwards; }
       .robot-scene.play .robot-mouth-neutral { animation: rr-neutral 3.7s ease-in-out 1 forwards; }
@@ -1791,17 +1794,6 @@
       58% { transform: rotate(-6deg); } 65% { transform: rotate(3deg); }
       100% { transform: rotate(-6deg); }
     }
-    /* Les mains alternent de petits tapotements sur le clavier, puis se posent. */
-    @keyframes rr-hand-left {
-      0%, 8%, 16%, 24%, 32%, 40%, 48% { transform: translateY(0) scale(1); }
-      4%, 12%, 20%, 28%, 36%, 44%, 52% { transform: translateY(-8px) scale(.94); }
-      62%, 100% { transform: translateY(0) scale(1); }
-    }
-    @keyframes rr-hand-right {
-      0%, 4%, 12%, 20%, 28%, 36%, 44%, 52% { transform: translateY(0) scale(1); }
-      8%, 16%, 24%, 32%, 40%, 48%, 56% { transform: translateY(-8px) scale(.94); }
-      64%, 100% { transform: translateY(0) scale(1); }
-    }
     @keyframes rr-laptop { 0%, 78% { transform: translateY(0); } 100% { transform: translateY(3px); } }
     @keyframes rr-bubble { 0%, 92% { opacity: 0; transform: scale(.2); } 98% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
     @keyframes rr-neutral { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
@@ -1817,7 +1809,11 @@
     #profile-page.no-access #section-parametres .section-header { display: none !important; }
     #profile-page.no-access #section-parametres .settings-stack { display: none !important; }
     #profile-page.no-access #profil-reserve { display: block !important; }
-    @media (max-width: 480px) { .robot-bubble { padding: 9px 11px 8px; border-radius: 19px; } .bb-line { font-size: 10px; } }
+    @media (max-width: 480px) {
+      .robot-offset { transform: translateY(64px); }
+      .robot-bubble { left: 20%; width: 80%; padding: 8px 9px 7px; border-radius: 17px; }
+      .bb-line { font-size: 8.5px; line-height: 1.2; margin-bottom: 4px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .robot-bubble { opacity: 1; transform: none; }
       .robot-head-group { transform: translateY(-10px) rotate(-6deg); }
@@ -2162,7 +2158,7 @@
                 <radialGradient id="rr-pink"><stop offset="0" stop-color="#ff9cbd"/><stop offset="1" stop-color="#ee6b99"/></radialGradient>
                 <filter id="rr-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
               </defs>
-              <g transform="translate(45 65) scale(.82)">
+              <g class="robot-offset">
               <g class="robot-rig">
                 <ellipse cx="250" cy="436" rx="120" ry="13" fill="#6b5548" opacity=".16" filter="url(#rr-shadow)"/>
                 <!-- jambes et pieds -->
@@ -2184,7 +2180,7 @@
                 <g class="robot-laptop">
                   <rect x="152" y="385" width="196" height="14" rx="7" fill="url(#rr-laptop)" stroke="#d0ced8"/>
                   <rect x="220" y="390" width="60" height="4" rx="2" fill="#aaa8b5"/>
-                  <rect x="168" y="286" width="164" height="98" rx="12" fill="url(#rr-laptop)" stroke="#d0ced8" stroke-width="1.5"/>
+                  <rect x="168" y="288" width="164" height="98" rx="12" fill="url(#rr-laptop)" stroke="#d0ced8" stroke-width="1.5"/>
                   <rect x="180" y="301" width="140" height="5" rx="2.5" fill="#fff" opacity=".8"/>
                   <rect x="175" y="379" width="150" height="8" rx="4" fill="#ed6b98"/>
                   <circle cx="250" cy="310" r="15" fill="url(#rr-pink)"/><circle cx="245" cy="305" r="4" fill="#fff" opacity=".75"/>
@@ -2209,18 +2205,9 @@
                   <path class="robot-smile" d="M238 239 Q250 251 262 239" fill="none" stroke="#ff99ba" stroke-width="4" stroke-linecap="round" opacity="0"/>
                   <g class="robot-cheeks" opacity="0" fill="#ff78a5"><ellipse cx="206" cy="236" rx="9" ry="4.5"/><ellipse cx="294" cy="236" rx="9" ry="4.5"/></g>
                 </g>
-                <!-- Avant-bras prolongés jusqu'au clavier -->
-                <path d="M174 348 Q184 364 202 382" fill="none" stroke="url(#rr-limb)" stroke-width="19" stroke-linecap="round"/>
-                <path d="M326 348 Q316 364 298 382" fill="none" stroke="url(#rr-limb)" stroke-width="19" stroke-linecap="round"/>
-                <!-- Clavier visible sous les mains -->
-                <g fill="#aaa8b5" opacity=".72">
-                  <rect x="218" y="388" width="8" height="2.5" rx="1"/><rect x="230" y="388" width="8" height="2.5" rx="1"/>
-                  <rect x="242" y="388" width="8" height="2.5" rx="1"/><rect x="254" y="388" width="8" height="2.5" rx="1"/>
-                  <rect x="266" y="388" width="8" height="2.5" rx="1"/><rect x="278" y="388" width="8" height="2.5" rx="1"/>
-                </g>
-                <!-- Mains qui tapotent le clavier -->
-                <g class="robot-hand-left"><ellipse cx="202" cy="382" rx="13" ry="11" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
-                <g class="robot-hand-right"><ellipse cx="298" cy="382" rx="13" ry="11" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
+                <!-- Mains : positions et déplacement repris du code de composition -->
+                <g class="robot-hand-left"><ellipse cx="168" cy="362" rx="16" ry="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
+                <g class="robot-hand-right"><ellipse cx="332" cy="362" rx="16" ry="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
               </g>
               </g>
             </svg>
@@ -2664,7 +2651,8 @@
 
   function pageEl() { return document.getElementById(PAGE_ID); }
 
-  /* Lance une seule séquence : tapotements, regard, puis bulle fixe. */
+  /* Une seule séquence. Les mains reprennent exactement la formule bake(position)
+     du code fourni : x = ±82 ; y = 52 - tap*8 + low, à 30 images/s. */
   function playRobotScene() {
     var scene = document.querySelector('#profil-reserve .robot-scene');
     if (!scene || scene.dataset.played === 'true') return;
@@ -2674,9 +2662,29 @@
       return;
     }
     scene.classList.add('play');
-    window.setTimeout(function () {
-      scene.classList.add('settled');
-    }, 3700);
+
+    var left = scene.querySelector('.robot-hand-left');
+    var right = scene.querySelector('.robot-hand-right');
+    var startedAt = null;
+    var frameDuration = 1000 / 30;
+    function clamp01(value) { return Math.max(0, Math.min(1, value)); }
+    function smoothstep(edge0, edge1, value) {
+      var t = clamp01((value - edge0) / (edge1 - edge0));
+      return t * t * (3 - 2 * t);
+    }
+    function animateHands(timestamp) {
+      if (startedAt === null) startedAt = timestamp;
+      var frame = Math.min(98, (timestamp - startedAt) / frameDuration);
+      var low = smoothstep(78, 98, frame) * 6;
+      var tapLeft = (1 - smoothstep(56, 70, frame)) * Math.abs(Math.sin(frame * 0.55));
+      var tapRight = (1 - smoothstep(56, 70, frame)) * Math.abs(Math.sin(frame * 0.55 + 1.3));
+      if (left) left.style.transform = 'translateY(' + (-tapLeft * 8 + low).toFixed(3) + 'px)';
+      if (right) right.style.transform = 'translateY(' + (-tapRight * 8 + low).toFixed(3) + 'px)';
+      if (frame < 98) window.requestAnimationFrame(animateHands);
+    }
+    window.requestAnimationFrame(animateHands);
+    /* La bulle apparaît à la fin de la séquence ; ensuite seul le visage reste animé. */
+    window.setTimeout(function () { scene.classList.add('settled'); }, 3700);
   }
 
   /* Affiche (sans accès) ou masque (accès créateur) l'espace réservé.
