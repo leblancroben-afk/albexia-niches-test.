@@ -1719,12 +1719,12 @@
     }
   </style>
   <style id="robot-empty-styles">
-    /* Reading Robot — conversion SVG/CSS de la composition fournie */
+    /* Reading Robot — animation séquentielle, sans arrière-plan */
     .profil-reserve { max-width: 520px; margin: 0 auto; padding: 28px 12px 48px; }
     .robot-scene { position: relative; width: min(100%, 500px); aspect-ratio: 1; margin: 0 auto; overflow: visible; }
     .robot-svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .robot-bubble {
-      position: absolute; z-index: 3; top: 1%; right: 1%; width: min(286px, 62%);
+      position: absolute; z-index: 3; top: 1%; right: 0; width: min(286px, 62%);
       box-sizing: border-box; background: var(--surface, #fff); color: var(--text, #242330);
       border: 1px solid var(--border, #dedde5); border-radius: 25px;
       padding: 12px 15px 10px; text-align: left; margin: 0;
@@ -1743,35 +1743,46 @@
     .robot-head-group { transform-box: view-box; transform-origin: 250px 266px; }
     .robot-eyes { transform-box: view-box; transform-origin: 250px 218px; }
     .robot-antenna { transform-box: view-box; transform-origin: 250px 162px; }
-    .robot-hand-left, .robot-hand-right { transform-box: view-box; }
+    .robot-hand-left { transform-box: view-box; transform-origin: 202px 382px; }
+    .robot-hand-right { transform-box: view-box; transform-origin: 298px 382px; }
     #profile-page.access-pending { visibility: hidden; }
     @media (prefers-reduced-motion: no-preference) {
-      .robot-scene.play .robot-rig { animation: rr-breathe 6s ease-in-out infinite; }
-      .robot-scene.play .robot-head-group { animation: rr-head 6s ease-in-out infinite; }
-      .robot-scene.play .robot-eyes { animation: rr-eyes 6s ease-in-out infinite; }
-      .robot-scene.play .robot-antenna { animation: rr-antenna 6s ease-in-out infinite; }
-      .robot-scene.play .robot-hand-left { animation: rr-hand-left 6s ease-in-out infinite; }
-      .robot-scene.play .robot-hand-right { animation: rr-hand-right 6s ease-in-out infinite; }
-      .robot-scene.play .robot-laptop { animation: rr-laptop 6s ease-in-out infinite; }
-      .robot-scene.play .robot-bubble { animation: rr-bubble 6s ease-in-out infinite; }
-      .robot-scene.play .robot-mouth-neutral { animation: rr-neutral 6s ease-in-out infinite; }
-      .robot-scene.play .robot-smile { animation: rr-smile 6s ease-in-out infinite; }
-      .robot-scene.play .robot-cheeks { animation: rr-cheeks 6s ease-in-out infinite; }
-      .robot-scene.play .robot-laptop-glow { animation: rr-glow 6s ease-in-out infinite; }
+      .robot-scene.play .robot-rig { animation: rr-breathe 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-head-group { animation: rr-head 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-eyes { animation: rr-eyes-scan 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-antenna { animation: rr-antenna 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-hand-left { animation: rr-hand-left 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-hand-right { animation: rr-hand-right 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-laptop { animation: rr-laptop 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-bubble { animation: rr-bubble 3.7s ease-out 1 forwards; }
+      .robot-scene.play .robot-mouth-neutral { animation: rr-neutral 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-smile { animation: rr-smile 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-cheeks { animation: rr-cheeks 3.7s ease-in-out 1 forwards; }
+      .robot-scene.play .robot-laptop-glow { animation: rr-glow 3.7s ease-in-out 1 forwards; }
+      /* Après la séquence : seul le visage reste vivant. */
+      .robot-scene.play.settled .robot-eyes { animation: rr-eyes-idle 4.2s ease-in-out infinite; }
+      .robot-scene.play.settled .robot-smile { animation: rr-smile-idle 3.6s ease-in-out infinite; }
+      .robot-scene.play.settled .robot-cheeks { animation: rr-cheeks-idle 3.6s ease-in-out infinite; }
     }
-    @keyframes rr-breathe { 0%,100% { transform: translateY(0) scale(1); } 33%,66% { transform: translateY(-1px) scale(1.008); } }
+    @keyframes rr-breathe { 0% { transform: scale(1); } 45% { transform: scale(1.008); } 100% { transform: scale(1); } }
     @keyframes rr-head {
-      0%,12%,28%,40%,52%,68% { transform: translateY(0) rotate(0); }
-      9%,21%,33%,45%,57% { transform: translateY(3px) rotate(0); }
+      0%, 18%, 36%, 54% { transform: translateY(0) rotate(0); }
+      9%, 27%, 45% { transform: translateY(3px) rotate(0); }
       78% { transform: translateY(-10px) rotate(-7deg); }
       100% { transform: translateY(-10px) rotate(-6deg); }
     }
-    @keyframes rr-eyes {
+    @keyframes rr-eyes-scan {
       0%,12%,24%,36%,48%,60% { transform: translateX(-6px) scaleY(.62); }
       6%,18%,30%,42%,54% { transform: translateX(6px) scaleY(.62); }
-      72%,82% { transform: translateX(0) scaleY(1); }
-      86% { transform: translateX(0) scaleY(.08); }
-      89%,100% { transform: translateX(0) scaleY(1); }
+      76%,90%,100% { transform: translateX(0) scaleY(1); }
+    }
+    @keyframes rr-eyes-idle {
+      0%, 35%, 100% { transform: translateX(0) scaleY(1); }
+      42% { transform: translateX(2px) scaleY(.08); }
+      47% { transform: translateX(2px) scaleY(1); }
+      68% { transform: translateX(-2px) scaleY(1); }
+      74% { transform: translateX(-2px) scaleY(.08); }
+      79% { transform: translateX(-2px) scaleY(1); }
     }
     @keyframes rr-antenna {
       0%,42%,72% { transform: rotate(0); }
@@ -1780,14 +1791,25 @@
       58% { transform: rotate(-6deg); } 65% { transform: rotate(3deg); }
       100% { transform: rotate(-6deg); }
     }
-    @keyframes rr-hand-left { 0%,29% { transform: translate(0,0); } 10%,20% { transform: translate(0,-6px); } 45%,100% { transform: translate(0,6px); } }
-    @keyframes rr-hand-right { 0%,29% { transform: translate(0,0); } 10%,20% { transform: translate(0,-4px); } 45%,100% { transform: translate(0,6px); } }
-    @keyframes rr-laptop { 0%,43% { transform: translateY(0); } 55%,100% { transform: translateY(6px); } }
-    @keyframes rr-bubble { 0%,57% { opacity: 0; transform: scale(.2); } 62% { opacity: 1; transform: scale(1.06); } 66%,100% { opacity: 1; transform: scale(1); } }
-    @keyframes rr-neutral { 0%,45% { opacity: 1; } 50%,100% { opacity: 0; } }
-    @keyframes rr-smile { 0%,48% { opacity: 0; transform: scale(.4); } 54%,100% { opacity: 1; transform: scale(1); } }
-    @keyframes rr-cheeks { 0%,50% { opacity: 0; } 58%,100% { opacity: .55; } }
-    @keyframes rr-glow { 0%,45% { opacity: .4; } 55%,100% { opacity: .22; } }
+    /* Les mains alternent de petits tapotements sur le clavier, puis se posent. */
+    @keyframes rr-hand-left {
+      0%, 8%, 16%, 24%, 32%, 40%, 48% { transform: translateY(0) scale(1); }
+      4%, 12%, 20%, 28%, 36%, 44%, 52% { transform: translateY(-8px) scale(.94); }
+      62%, 100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes rr-hand-right {
+      0%, 4%, 12%, 20%, 28%, 36%, 44%, 52% { transform: translateY(0) scale(1); }
+      8%, 16%, 24%, 32%, 40%, 48%, 56% { transform: translateY(-8px) scale(.94); }
+      64%, 100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes rr-laptop { 0%, 78% { transform: translateY(0); } 100% { transform: translateY(3px); } }
+    @keyframes rr-bubble { 0%, 92% { opacity: 0; transform: scale(.2); } 98% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes rr-neutral { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes rr-smile { 0%, 72% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes rr-smile-idle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes rr-cheeks { 0%, 76% { opacity: 0; } 100% { opacity: .55; } }
+    @keyframes rr-cheeks-idle { 0%, 100% { opacity: .48; } 50% { opacity: .68; } }
+    @keyframes rr-glow { 0%, 72% { opacity: .4; } 100% { opacity: .18; } }
     #profile-page.no-access .mobile-tabs { display: none !important; }
     #profile-page.no-access .sidebar-item[data-acces-suivi] { display: none !important; }
     #profile-page.no-access #notif-bell-btn { display: none !important; }
@@ -1796,7 +1818,13 @@
     #profile-page.no-access #section-parametres .settings-stack { display: none !important; }
     #profile-page.no-access #profil-reserve { display: block !important; }
     @media (max-width: 480px) { .robot-bubble { padding: 9px 11px 8px; border-radius: 19px; } .bb-line { font-size: 10px; } }
-    @media (prefers-reduced-motion: reduce) { .robot-bubble { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .robot-bubble { opacity: 1; transform: none; }
+      .robot-head-group { transform: translateY(-10px) rotate(-6deg); }
+      .robot-mouth-neutral { opacity: 0; }
+      .robot-smile { opacity: 1; }
+      .robot-cheeks { opacity: .55; }
+    }
   </style>
   <link rel="stylesheet" href="/css/themes.css">
 
@@ -2134,6 +2162,7 @@
                 <radialGradient id="rr-pink"><stop offset="0" stop-color="#ff9cbd"/><stop offset="1" stop-color="#ee6b99"/></radialGradient>
                 <filter id="rr-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
               </defs>
+              <g transform="translate(45 65) scale(.82)">
               <g class="robot-rig">
                 <ellipse cx="250" cy="436" rx="120" ry="13" fill="#6b5548" opacity=".16" filter="url(#rr-shadow)"/>
                 <!-- jambes et pieds -->
@@ -2180,9 +2209,19 @@
                   <path class="robot-smile" d="M238 239 Q250 251 262 239" fill="none" stroke="#ff99ba" stroke-width="4" stroke-linecap="round" opacity="0"/>
                   <g class="robot-cheeks" opacity="0" fill="#ff78a5"><ellipse cx="206" cy="236" rx="9" ry="4.5"/><ellipse cx="294" cy="236" rx="9" ry="4.5"/></g>
                 </g>
-                <!-- mains posées près du clavier -->
-                <g class="robot-hand-left"><circle cx="168" cy="362" r="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
-                <g class="robot-hand-right"><circle cx="332" cy="362" r="16" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
+                <!-- Avant-bras prolongés jusqu'au clavier -->
+                <path d="M174 348 Q184 364 202 382" fill="none" stroke="url(#rr-limb)" stroke-width="19" stroke-linecap="round"/>
+                <path d="M326 348 Q316 364 298 382" fill="none" stroke="url(#rr-limb)" stroke-width="19" stroke-linecap="round"/>
+                <!-- Clavier visible sous les mains -->
+                <g fill="#aaa8b5" opacity=".72">
+                  <rect x="218" y="388" width="8" height="2.5" rx="1"/><rect x="230" y="388" width="8" height="2.5" rx="1"/>
+                  <rect x="242" y="388" width="8" height="2.5" rx="1"/><rect x="254" y="388" width="8" height="2.5" rx="1"/>
+                  <rect x="266" y="388" width="8" height="2.5" rx="1"/><rect x="278" y="388" width="8" height="2.5" rx="1"/>
+                </g>
+                <!-- Mains qui tapotent le clavier -->
+                <g class="robot-hand-left"><ellipse cx="202" cy="382" rx="13" ry="11" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
+                <g class="robot-hand-right"><ellipse cx="298" cy="382" rx="13" ry="11" fill="url(#rr-pink)" stroke="#d95e8a" stroke-width="1"/></g>
+              </g>
               </g>
             </svg>
           </div>
@@ -2625,14 +2664,19 @@
 
   function pageEl() { return document.getElementById(PAGE_ID); }
 
-  /* Rejoue l'animation à chaque affichage (respecte reduced-motion) */
+  /* Lance une seule séquence : tapotements, regard, puis bulle fixe. */
   function playRobotScene() {
     var scene = document.querySelector('#profil-reserve .robot-scene');
-    if (!scene) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    scene.classList.remove('play');
-    void scene.getBoundingClientRect(); /* reflow : relance les keyframes */
+    if (!scene || scene.dataset.played === 'true') return;
+    scene.dataset.played = 'true';
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scene.classList.add('play', 'settled');
+      return;
+    }
     scene.classList.add('play');
+    window.setTimeout(function () {
+      scene.classList.add('settled');
+    }, 3700);
   }
 
   /* Affiche (sans accès) ou masque (accès créateur) l'espace réservé.
@@ -2657,14 +2701,6 @@
     var page = pageEl();
     if (page && page.classList.contains('access-pending')) applyProfilAccess(false);
   }, 20000);
-
-  /* Rejeu de l'animation quand un utilisateur sans accès ouvre Paramètres */
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-section="parametres"]') : null;
-    if (t && pageEl() && pageEl().classList.contains('no-access')) {
-      setTimeout(playRobotScene, 60);
-    }
-  });
 
   window.albexiaSetProfilAccess = applyProfilAccess;
   window.albexiaPlayRobotScene  = playRobotScene;
