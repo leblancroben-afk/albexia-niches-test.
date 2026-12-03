@@ -1773,53 +1773,67 @@
     .bb-link:hover { background: rgba(255,107,157,.12); border-bottom-style: solid; }
 
     /* ── Éléments animés du SVG ── */
-    .robot-head, .flip-page, .eye { transform-box: fill-box; }
-    .robot-head { transform-origin: 50% 100%; }
-    .flip-page  { transform-origin: 0% 50%; }
-    .eye        { transform-origin: 50% 50%; }
+    .robot-head { transform-box: fill-box; transform-origin: 50% 100%; }
+    .flip-page  { transform-box: view-box; transform-origin: 130px 207px; }
+    .eye        { transform-box: fill-box; transform-origin: 50% 50%; }
+
+    /* Contenu du profil masqué tant que le statut créateur n'est pas connu :
+       évite le flash des Paramètres et des sections avant le verdict. */
+    #profile-page.access-pending { visibility: hidden; }
 
     @media (prefers-reduced-motion: no-preference) {
       .robot-scene.play { animation: sceneIn .6s ease both; }
 
-      /* Phase 1 : feuilletage du carnet (3 pages, puis le carnet se referme) */
-      .robot-scene.play .flip-page {
-        animation: pageFlip 1.15s ease-in-out 3 both;
-      }
-      /* Phase 2 : la tête se lève vers l'utilisateur (~3,4 s → ~4,3 s) */
-      .robot-scene.play .robot-head {
-        animation: headLift 8s ease-in-out both;
-      }
-      /* Clignements pendant la lecture */
-      .robot-scene.play .eye {
-        animation: eyeBlink 8s linear both;
-      }
+      /* Phase 1 : cinq pages tournées une à une, à rythme naturel */
+      .robot-scene.play .flip-page { animation: turnPage .95s cubic-bezier(.45,.05,.35,1) both; }
+      .robot-scene.play .flip-page.p1 { animation-delay: .5s; }
+      .robot-scene.play .flip-page.p2 { animation-delay: 1.4s; }
+      .robot-scene.play .flip-page.p3 { animation-delay: 2.3s; }
+      .robot-scene.play .flip-page.p4 { animation-delay: 3.2s; }
+      .robot-scene.play .flip-page.p5 { animation-delay: 4.1s; }
+
+      /* Phase 2 : la tête se lève vers l'utilisateur */
+      .robot-scene.play .robot-head { animation: headLift 6.4s ease-in-out .2s both; }
+
       /* Phase 3 : la bulle apparaît, puis chaque phrase se révèle */
-      .robot-scene.play .robot-bubble {
-        animation: bubblePop .5s cubic-bezier(.2,1.3,.4,1) 4.35s both;
-      }
+      .robot-scene.play .robot-bubble { animation: bubblePop .5s cubic-bezier(.2,1.3,.4,1) 5.6s both; }
       .robot-scene.play .bb-line { opacity: 0; }
-      .robot-scene.play .bb-1 { animation: lineIn .35s ease 4.6s both; }
-      .robot-scene.play .bb-2 { animation: lineIn .35s ease 4.95s both; }
-      .robot-scene.play .bb-3 { animation: lineIn .35s ease 5.35s both; }
-      .robot-scene.play .bb-4 { animation: lineIn .35s ease 5.8s both; }
+      .robot-scene.play .bb-1 { animation: lineIn .35s ease 5.9s both; }
+      .robot-scene.play .bb-2 { animation: lineIn .35s ease 6.25s both; }
+      .robot-scene.play .bb-3 { animation: lineIn .35s ease 6.65s both; }
+      .robot-scene.play .bb-4 { animation: lineIn .35s ease 7.05s both; }
+
+      /* Vie permanente : les yeux clignent sans jamais s'arrêter,
+         et le robot respire doucement même une fois la scène terminée */
+      .robot-scene .eye { animation: eyeBlink 4.2s ease-in-out infinite; }
+      .robot-svg { animation: idleBob 3.4s ease-in-out infinite; }
     }
 
     @keyframes sceneIn {
       from { opacity: 0; transform: translateY(14px); }
       to   { opacity: 1; transform: none; }
     }
-    @keyframes pageFlip {
-      0%   { transform: scaleX(1);   opacity: 1; }
-      50%  { transform: scaleX(.02); opacity: .55; }
-      100% { transform: scaleX(-1);  opacity: 1; }
+    /* Une page se courbe autour de la reliure : elle se réduit, s'incline,
+       puis se pose de l'autre côté */
+    @keyframes turnPage {
+      0%   { transform: scaleX(1)   skewY(0deg); }
+      40%  { transform: scaleX(.5)  skewY(-4deg); }
+      50%  { transform: scaleX(.04) skewY(-7deg); }
+      60%  { transform: scaleX(-.5) skewY(-4deg); }
+      100% { transform: scaleX(-1)  skewY(0deg); }
     }
     @keyframes headLift {
-      0%, 40% { transform: rotate(13deg) translateY(6px); }
-      54%, 100% { transform: rotate(0deg) translateY(0); }
+      0%, 70%  { transform: rotate(13deg) translateY(6px); }
+      88%, 100% { transform: rotate(0deg) translateY(0); }
     }
     @keyframes eyeBlink {
-      0%, 20%, 24%, 55%, 59%, 100% { transform: scaleY(1); }
-      22%, 57% { transform: scaleY(.12); }
+      0%, 86%, 100% { transform: scaleY(1); }
+      90%, 93%      { transform: scaleY(.12); }
+      96%           { transform: scaleY(1); }
+    }
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-2px); }
     }
     @keyframes bubblePop {
       from { opacity: 0; transform: translateY(12px) scale(.7); }
@@ -1953,7 +1967,7 @@
 <!-- ══════════════════════════════════════════════
      PAGE PROFIL (visible après connexion)
 ══════════════════════════════════════════════ -->
-<div id="profile-page">
+<div id="profile-page" class="access-pending">
 
     <!-- ── MOBILE TABS ─────────────────────────── -->
   <div class="mobile-tabs">
@@ -2187,30 +2201,39 @@
               <path d="M144 244 a17 8 0 0 1 32 0" fill="none" stroke="#FF6B9D" stroke-width="3" stroke-linecap="round" opacity=".9"/>
               <!-- torse -->
               <path d="M95 198 C90 158 100 134 130 134 C160 134 170 158 165 198 C150 206 110 206 95 198 Z" fill="#E9E9F2" stroke="#C4C4D2" stroke-width="1.5"/>
-              <circle cx="130" cy="166" r="21" fill="none" stroke="#FF6B9D" stroke-width="3" opacity=".3"/>
-              <circle cx="130" cy="166" r="12" fill="#FF6B9D"/>
-              <circle cx="126" cy="162" r="4" fill="#fff" opacity=".85"/>
-              <!-- bras tenant le carnet -->
-              <path d="M101 148 C92 170 96 192 114 208" fill="none" stroke="#D9D9E5" stroke-width="15" stroke-linecap="round"/>
-              <path d="M159 148 C168 170 164 192 146 208" fill="none" stroke="#D9D9E5" stroke-width="15" stroke-linecap="round"/>
+              <circle cx="130" cy="158" r="21" fill="none" stroke="#FF6B9D" stroke-width="3" opacity=".3"/>
+              <circle cx="130" cy="158" r="12" fill="#FF6B9D"/>
+              <circle cx="126" cy="154" r="4" fill="#fff" opacity=".85"/>
+              <!-- bras qui tiennent le carnet par les bords -->
+              <path d="M101 148 C86 160 80 178 88 196" fill="none" stroke="#D9D9E5" stroke-width="15" stroke-linecap="round"/>
+              <path d="M159 148 C174 160 180 178 172 196" fill="none" stroke="#D9D9E5" stroke-width="15" stroke-linecap="round"/>
               <circle cx="101" cy="148" r="10" fill="#C6C6D4"/>
               <circle cx="159" cy="148" r="10" fill="#C6C6D4"/>
-              <circle cx="115" cy="209" r="8" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
-              <circle cx="145" cy="209" r="8" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
-              <!-- carnet ouvert (reliure rose Albexia) -->
+              <!-- carnet ouvert, tenu face au robot -->
               <g class="book">
-                <path d="M130 214 L80 205 L76 236 L130 246 Z" fill="#FF6B9D"/>
-                <path d="M130 214 L180 205 L184 236 L130 246 Z" fill="#FF6B9D"/>
-                <path d="M130 216 L85 208 L81 233 L130 243 Z" fill="#F6F4ED"/>
-                <path d="M130 216 L175 208 L179 233 L130 243 Z" fill="#EEECE3"/>
+                <path d="M130 186 L88 176 L84 218 L130 230 Z" fill="#FF6B9D"/>
+                <path d="M130 186 L172 176 L176 218 L130 230 Z" fill="#E8447C"/>
+                <path d="M130 190 L94 181 L90 214 L130 223 Z" fill="#F6F4ED"/>
+                <path d="M130 190 L166 181 L170 214 L130 223 Z" fill="#EEECE3"/>
+                <path d="M130 223 L170 214 L173 219 L130 230 Z" fill="#E4E0D4"/>
                 <g stroke="#D8D4C8" stroke-width="1.4" stroke-linecap="round">
-                  <line x1="92" y1="216" x2="122" y2="221"/>
-                  <line x1="91" y1="223" x2="122" y2="228"/>
-                  <line x1="138" y1="221" x2="168" y2="216"/>
-                  <line x1="138" y1="228" x2="169" y2="223"/>
+                  <line x1="96" y1="195" x2="122" y2="199"/>
+                  <line x1="95" y1="202" x2="122" y2="206"/>
+                  <line x1="96" y1="209" x2="122" y2="212"/>
+                  <line x1="138" y1="199" x2="164" y2="195"/>
+                  <line x1="138" y1="206" x2="165" y2="202"/>
+                  <line x1="138" y1="212" x2="164" y2="209"/>
                 </g>
-                <path class="flip-page" d="M130 216 L175 208 L179 233 L130 243 Z" fill="#FCFBF6" stroke="#E0DCD0" stroke-width="1"/>
+                <path d="M128 228 L128 241 L131 237 L134 241 L134 228 Z" fill="#E8447C"/>
+                <path class="flip-page p1" d="M130 190 L166 181 L170 214 L130 223 Z" fill="#FCFBF6" stroke="#E0DCD0" stroke-width="1"/>
+                <path class="flip-page p2" d="M130 190 L166 181 L170 214 L130 223 Z" fill="#FCFBF6" stroke="#E0DCD0" stroke-width="1"/>
+                <path class="flip-page p3" d="M130 190 L166 181 L170 214 L130 223 Z" fill="#FCFBF6" stroke="#E0DCD0" stroke-width="1"/>
+                <path class="flip-page p4" d="M130 190 L166 181 L170 214 L130 223 Z" fill="#FCFBF6" stroke="#E0DCD0" stroke-width="1"/>
+                <path class="flip-page p5" d="M130 190 L166 181 L170 214 L130 223 Z" fill="#FCFBF6" stroke="#E0DCD0" stroke-width="1"/>
               </g>
+              <!-- mains posées sur les bords du carnet -->
+              <circle cx="88" cy="198" r="8" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
+              <circle cx="172" cy="198" r="8" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
               <!-- tête (s'anime : baisse puis se lève) -->
               <g class="robot-head">
                 <rect x="123" y="126" width="14" height="18" rx="6" fill="#C6C6D4"/>
@@ -2680,11 +2703,13 @@
     scene.classList.add('play');
   }
 
-  /* Affiche (sans accès) ou masque (accès créateur) l'espace réservé */
+  /* Affiche (sans accès) ou masque (accès créateur) l'espace réservé.
+     Dans les deux cas, le contenu cesse d'être masqué (access-pending). */
   function applyProfilAccess(hasAccess) {
     var page = pageEl();
     var reserve = document.getElementById('profil-reserve');
     if (!page) return;
+    page.classList.remove('access-pending');
     if (hasAccess) {
       page.classList.remove('no-access');
       if (reserve) reserve.style.display = 'none';
@@ -2694,6 +2719,12 @@
     if (reserve) reserve.style.display = '';
     playRobotScene();
   }
+
+  /* Filet de sécurité : si le statut n'est jamais confirmé, on affiche la version sans accès */
+  setTimeout(function () {
+    var page = pageEl();
+    if (page && page.classList.contains('access-pending')) applyProfilAccess(false);
+  }, 20000);
 
   /* Rejeu de l'animation quand un utilisateur sans accès ouvre Paramètres */
   document.addEventListener('click', function (e) {
