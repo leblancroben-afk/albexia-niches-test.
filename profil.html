@@ -1721,7 +1721,7 @@
   <style id="robot-empty-styles">
     /* ══════════════════════════════════════════════════════════
        ROBOT VIDE — État « espace réservé » du profil
-       Storyboard : 1) le robot feuillette son carnet (recherche)
+       Storyboard : 1) le robot travaille sur son ordinateur
                     2) il lève la tête vers l'utilisateur
                     3) la bulle apparaît avec le message + liens
        Palette : rose Albexia (#FF6B9D) sur robot blanc/gris,
@@ -1772,11 +1772,13 @@
     }
     .bb-link:hover { background: rgba(255,107,157,.12); border-bottom-style: solid; }
 
-    /* ── Animation du robot lecteur ── */
+    /* ── Animation du robot devant son ordinateur ── */
     .robot-head { transform-box: fill-box; transform-origin: 50% 100%; }
-    .flip-page { transform-box: fill-box; transform-origin: 100% 100%; }
     .eyes { transform-box: fill-box; transform-origin: 50% 50%; }
     .eye { transform-box: fill-box; transform-origin: 50% 50%; }
+    .laptop { transform-box: fill-box; transform-origin: 50% 0%; }
+    .screen-content { animation: screenPulse 2.8s ease-in-out infinite alternate; }
+    .ground-shadow { transform-box: fill-box; transform-origin: center; }
 
     /* Contenu du profil masqué tant que le statut créateur n'est pas connu :
        évite le flash des Paramètres et des sections avant le verdict. */
@@ -1784,12 +1786,11 @@
 
     @media (prefers-reduced-motion: no-preference) {
       .robot-scene.play { animation: sceneIn .6s ease both; }
-      .robot-scene.play .flip-page { animation: turnPage 1.05s cubic-bezier(.45,.05,.35,1) both; }
-      .robot-scene.play .flip-page.p1 { animation-delay: .8s; }
-      .robot-scene.play .flip-page.p2 { animation-delay: 2.1s; }
-      .robot-scene.play .flip-page.p3 { animation-delay: 3.4s; }
+      .robot-scene.play .laptop { animation: laptopSettle .8s ease-out .35s both; }
       .robot-scene.play .robot-head { animation: headLift 6.4s ease-in-out .2s both; }
       .robot-scene.play .eyes { animation: eyesDown 6.4s ease-in-out .2s both; }
+      .robot-scene.play .robot-hands { animation: typingHands 1.8s ease-in-out .5s 3; }
+      .robot-scene.play .laptop-glow { animation: glowPulse 2.2s ease-in-out .5s 2; }
       .robot-scene.play .robot-bubble { animation: bubblePop .5s cubic-bezier(.2,1.3,.4,1) 5.6s both; }
       .robot-scene.play .bb-line { opacity: 0; }
       .robot-scene.play .bb-1 { animation: lineIn .35s ease 5.9s both; }
@@ -1801,13 +1802,12 @@
     }
 
     @keyframes sceneIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    @keyframes turnPage {
-      0% { transform: scaleX(1) skewY(0deg); }
-      40% { transform: scaleX(.5) skewY(-4deg); }
-      50% { transform: scaleX(.04) skewY(-7deg); }
-      60% { transform: scaleX(-.5) skewY(-4deg); }
-      100% { transform: scaleX(-1) skewY(0deg); }
-    }
+
+
+    @keyframes laptopSettle { from { transform: translateY(5px) scale(.985); } to { transform: translateY(0) scale(1); } }
+    @keyframes typingHands { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-2px); } 65% { transform: translateY(1px); } }
+    @keyframes glowPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes screenPulse { from { opacity: .82; } to { opacity: 1; } }
     @keyframes headLift {
       0%, 70% { transform: rotate(7deg) translateY(5px); }
       88%, 100% { transform: rotate(0deg) translateY(0); }
@@ -2166,93 +2166,92 @@
               <p class="bb-line bb-3">Vous êtes créateur&nbsp;? <a class="bb-link" href="https://albexia.com/soumettre/">Proposez votre première IA&nbsp;→</a></p>
               <p class="bb-line bb-4">Vous êtes un simple visiteur&nbsp;? Pas de panique, <a class="bb-link" href="https://albexia.com/">retournez explorer l'annuaire&nbsp;→</a></p>
             </div>
-            <svg class="robot-svg" viewBox="0 0 500 500" role="img" aria-label="Robot Albexia assis en train de lire un carnet">
+            <svg class="robot-svg" viewBox="0 0 500 500" role="img" aria-label="Robot Albexia assis devant un ordinateur portable">
               <defs>
                 <linearGradient id="robotShell" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#FFFFFF"/>
-                  <stop offset="1" stop-color="#DADAE5"/>
+                  <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DADAE5"/>
                 </linearGradient>
-                <linearGradient id="bookLeft" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#F7F3E9"/>
-                  <stop offset="1" stop-color="#DDD8CC"/>
+                <linearGradient id="screenGlass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#292B3A"/><stop offset="1" stop-color="#11131F"/>
                 </linearGradient>
-                <linearGradient id="bookRight" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#FFFDF7"/>
-                  <stop offset="1" stop-color="#E9E3D8"/>
+                <linearGradient id="laptopDeck" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D8E2"/>
                 </linearGradient>
+                <radialGradient id="screenGlow"><stop offset="0" stop-color="#FFB8D0" stop-opacity=".42"/><stop offset="1" stop-color="#FFB8D0" stop-opacity="0"/></radialGradient>
               </defs>
 
-              <!-- Ombre douce au sol -->
-              <ellipse cx="250" cy="445" rx="132" ry="15" fill="#6B5548" opacity=".18"/>
+              <!-- Fond beige minimaliste et ombre de contact -->
+              <rect width="500" height="500" fill="#F5EBD9"/>
+              <ellipse class="ground-shadow" cx="250" cy="444" rx="120" ry="13" fill="#6B5548" opacity=".18"/>
 
-              <!-- Jambes et pieds : robot assis -->
+              <!-- Jambes et pieds : le robot est bien assis -->
               <g class="robot-legs">
-                <rect x="184" y="350" width="56" height="78" rx="25" fill="url(#robotShell)"/>
-                <rect x="260" y="350" width="56" height="78" rx="25" fill="url(#robotShell)"/>
-                <ellipse cx="205" cy="424" rx="48" ry="17" fill="#F7F6FA" stroke="#C9C8D3" stroke-width="2"/>
-                <ellipse cx="295" cy="424" rx="48" ry="17" fill="#F7F6FA" stroke="#C9C8D3" stroke-width="2"/>
-                <path d="M171 420 Q205 400 239 420" fill="none" stroke="#EE6A98" stroke-width="5" stroke-linecap="round"/>
-                <path d="M261 420 Q295 400 329 420" fill="none" stroke="#EE6A98" stroke-width="5" stroke-linecap="round"/>
+                <rect x="190" y="345" width="48" height="75" rx="20" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="1.5"/>
+                <rect x="262" y="345" width="48" height="75" rx="20" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="1.5"/>
+                <rect x="164" y="405" width="82" height="31" rx="15" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="1.5"/>
+                <rect x="254" y="405" width="82" height="31" rx="15" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="1.5"/>
+                <path d="M178 420 Q205 408 233 420 M267 420 Q295 408 322 420" fill="none" stroke="#EE6A98" stroke-width="5" stroke-linecap="round"/>
               </g>
 
-              <!-- Corps -->
+              <!-- Torse -->
               <g class="robot-body">
-                <rect x="226" y="222" width="48" height="35" rx="15" fill="#C9C8D4"/>
-                <rect x="168" y="244" width="164" height="139" rx="54" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="2"/>
-                <path d="M193 266 Q250 240 307 266" fill="none" stroke="#FFFFFF" stroke-width="9" opacity=".8" stroke-linecap="round"/>
-                <circle cx="250" cy="310" r="29" fill="none" stroke="#F06A99" stroke-width="5" opacity=".28"/>
-                <circle cx="250" cy="310" r="17" fill="#F06A99"/>
-                <circle cx="244" cy="304" r="6" fill="#FFFFFF" opacity=".9"/>
-                <rect x="191" y="367" width="118" height="12" rx="6" fill="#EE6A98"/>
+                <rect x="228" y="215" width="44" height="26" rx="10" fill="#C9C8D4"/>
+                <rect x="169" y="235" width="162" height="145" rx="55" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="2"/>
+                <path d="M194 257 Q250 235 306 257" fill="none" stroke="#FFFFFF" stroke-width="9" opacity=".8" stroke-linecap="round"/>
+                <circle cx="250" cy="303" r="25" fill="none" stroke="#F06A99" stroke-width="5" opacity=".25"/>
+                <circle cx="250" cy="303" r="14" fill="#F06A99"/><circle cx="245" cy="298" r="5" fill="#FFFFFF" opacity=".9"/>
+                <rect x="193" y="363" width="114" height="10" rx="5" fill="#EE6A98"/>
               </g>
 
-              <!-- Bras derrière le livre : les avant-bras rejoignent les bords -->
-              <g class="robot-arms" fill="none" stroke="#DADAE5" stroke-width="25" stroke-linecap="round">
-                <path d="M177 278 C150 298 151 330 179 358"/>
-                <path d="M323 278 C350 298 349 330 321 358"/>
+              <!-- Bras pliés vers le clavier -->
+              <g class="robot-arms" fill="none" stroke="#DADAE5" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M178 267 C148 282 147 319 174 355"/>
+                <path d="M322 267 C352 282 353 319 326 355"/>
               </g>
 
-              <!-- Carnet ouvert : reliure centrale en bas, pages orientées vers le robot -->
-              <g class="book">
-                <path d="M250 410 C218 390 177 359 151 345 C145 341 140 348 145 355 C173 385 211 414 250 430 Z"
-                      fill="#D94C7E" stroke="#B93D69" stroke-width="2"/>
-                <path d="M250 410 C282 390 323 359 349 345 C355 341 360 348 355 355 C327 385 289 414 250 430 Z"
-                      fill="#F06A99" stroke="#D94C7E" stroke-width="2"/>
-                <path d="M250 410 L250 431" stroke="#A93661" stroke-width="5" stroke-linecap="round"/>
-                <path d="M250 408 C218 386 181 361 153 348 Q147 345 150 355 C178 383 216 410 250 425 Z"
-                      fill="url(#bookLeft)" stroke="#D6D0C5" stroke-width="1.5"/>
-                <path d="M250 408 C282 386 319 361 347 348 Q353 345 350 355 C322 383 284 410 250 425 Z"
-                      fill="url(#bookRight)" stroke="#D6D0C5" stroke-width="1.5"/>
-                <path d="M250 410 C218 386 181 361 153 348" fill="none" stroke="#C8C1B5" stroke-width="2"/>
-                <path d="M250 410 C282 386 319 361 347 348" fill="none" stroke="#C8C1B5" stroke-width="2"/>
-                <g stroke="#C8C2B8" stroke-width="2" stroke-linecap="round" opacity=".8">
-                  <path d="M174 365 Q205 385 226 397"/>
-                  <path d="M169 373 Q198 394 218 405"/>
-                  <path d="M326 365 Q295 385 274 397"/>
-                  <path d="M331 373 Q302 394 282 405"/>
+              <!-- Halo discret de l'écran -->
+              <ellipse class="laptop-glow" cx="250" cy="337" rx="112" ry="72" fill="url(#screenGlow)"/>
+
+              <!-- Ordinateur portable : écran ouvert, charnière et base bien distincts -->
+              <g class="laptop">
+                <g class="laptop-screen">
+                  <rect x="168" y="275" width="164" height="112" rx="12" fill="#B9B8C5" opacity=".55" transform="translate(0 3)"/>
+                  <rect x="168" y="271" width="164" height="112" rx="12" fill="url(#robotShell)" stroke="#BFC0CC" stroke-width="2"/>
+                  <rect x="178" y="281" width="144" height="92" rx="6" fill="url(#screenGlass)"/>
+                  <path d="M188 291 H312" stroke="#FFFFFF" stroke-width="1.5" opacity=".12"/>
+                  <circle cx="250" cy="277" r="2.2" fill="#858493"/>
+                  <g class="screen-content" stroke-linecap="round" fill="none">
+                    <path d="M192 300 H225 M192 309 H244 M192 318 H215" stroke="#FF8FB5" stroke-width="3"/>
+                    <path d="M192 332 H238 M192 341 H224 M192 350 H258" stroke="#A8D8E8" stroke-width="2.5" opacity=".9"/>
+                    <rect x="270" y="298" width="38" height="38" rx="8" fill="#F06A99" opacity=".16" stroke="#FF8FB5" stroke-width="1.5"/>
+                    <path d="M279 318 L287 326 L300 307" stroke="#FF9ABD" stroke-width="3"/>
+                  </g>
+                  <path class="screen-shine" d="M188 287 Q230 278 270 286" fill="none" stroke="#FFFFFF" stroke-width="3" opacity=".22" stroke-linecap="round"/>
                 </g>
-                <path class="flip-page p1" d="M250 408 C219 386 181 361 153 348 Q147 345 150 355 C178 383 216 410 250 425 Z" fill="#FFFDF7" stroke="#D6D0C5" stroke-width="1.2"/>
-                <path class="flip-page p2" d="M250 408 C219 386 181 361 153 348 Q147 345 150 355 C178 383 216 410 250 425 Z" fill="#F7F3E9" stroke="#D6D0C5" stroke-width="1.2"/>
-                <path class="flip-page p3" d="M250 408 C219 386 181 361 153 348 Q147 345 150 355 C178 383 216 410 250 425 Z" fill="#FFFDF7" stroke="#D6D0C5" stroke-width="1.2"/>
+                <path d="M158 385 H342 L365 397 Q367 401 358 403 H142 Q133 401 135 397 Z" fill="url(#laptopDeck)" stroke="#BFC0CC" stroke-width="1.8"/>
+                <rect x="222" y="390" width="56" height="4" rx="2" fill="#B5B4C0"/>
+                <path d="M169 389 H331" stroke="#FFFFFF" stroke-width="2" opacity=".9"/>
+                <g class="keyboard" fill="#AAA9B7" opacity=".7">
+                  <rect x="174" y="391" width="12" height="3" rx="1"/><rect x="190" y="391" width="12" height="3" rx="1"/><rect x="206" y="391" width="12" height="3" rx="1"/>
+                  <rect x="282" y="391" width="12" height="3" rx="1"/><rect x="298" y="391" width="12" height="3" rx="1"/><rect x="314" y="391" width="12" height="3" rx="1"/>
+                </g>
+                <path d="M143 400 H357" stroke="#EE6A98" stroke-width="3" stroke-linecap="round"/>
               </g>
 
-              <!-- Mains visibles sur les bords du carnet : elles le tiennent réellement -->
+              <!-- Mains posées naturellement sur les côtés du clavier -->
               <g class="robot-hands">
-                <ellipse cx="153" cy="351" rx="17" ry="14" transform="rotate(-28 153 351)" fill="#F1F0F6" stroke="#C6C5D1" stroke-width="2"/>
-                <ellipse cx="347" cy="351" rx="17" ry="14" transform="rotate(28 347 351)" fill="#F1F0F6" stroke="#C6C5D1" stroke-width="2"/>
-                <path d="M160 348 Q170 353 178 362" fill="none" stroke="#C6C5D1" stroke-width="3" stroke-linecap="round"/>
-                <path d="M340 348 Q330 353 322 362" fill="none" stroke="#C6C5D1" stroke-width="3" stroke-linecap="round"/>
+                <ellipse class="hand-left" cx="164" cy="382" rx="16" ry="12" transform="rotate(-20 164 382)" fill="#F5F4F9" stroke="#C6C5D1" stroke-width="2"/>
+                <ellipse class="hand-right" cx="336" cy="382" rx="16" ry="12" transform="rotate(20 336 382)" fill="#F5F4F9" stroke="#C6C5D1" stroke-width="2"/>
+                <path d="M158 382 Q166 389 175 390 M342 382 Q334 389 325 390" fill="none" stroke="#C6C5D1" stroke-width="2.5" stroke-linecap="round"/>
               </g>
 
-              <!-- Tête et antenne -->
+              <!-- Tête, oreilles et antenne -->
               <g class="robot-head">
-                <line x1="250" y1="78" x2="250" y2="48" stroke="#BDBCC9" stroke-width="7" stroke-linecap="round"/>
-                <circle cx="250" cy="38" r="15" fill="#F06A99" opacity=".2"/>
-                <circle cx="250" cy="38" r="9" fill="#F06A99"/>
+                <line x1="250" y1="75" x2="250" y2="47" stroke="#BDBCC9" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="250" cy="38" r="15" fill="#F06A99" opacity=".2"/><circle cx="250" cy="38" r="9" fill="#F06A99"/>
                 <rect x="143" y="82" width="26" height="54" rx="13" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="2"/>
                 <rect x="331" y="82" width="26" height="54" rx="13" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="2"/>
-                <circle cx="156" cy="109" r="5" fill="#F06A99"/>
-                <circle cx="344" cy="109" r="5" fill="#F06A99"/>
+                <circle cx="156" cy="109" r="5" fill="#F06A99"/><circle cx="344" cy="109" r="5" fill="#F06A99"/>
                 <rect x="151" y="62" width="198" height="180" rx="70" fill="url(#robotShell)" stroke="#C6C5D1" stroke-width="2"/>
                 <path d="M177 86 Q250 55 323 86" fill="none" stroke="#FFFFFF" stroke-width="11" opacity=".8" stroke-linecap="round"/>
                 <rect x="170" y="105" width="160" height="94" rx="44" fill="#11111A"/>
@@ -2262,8 +2261,7 @@
                   <path class="eye" d="M262 163 Q280 137 298 163" fill="none" stroke="#FF78A5" stroke-width="8" stroke-linecap="round"/>
                 </g>
                 <path d="M241 181 Q250 187 259 181" fill="none" stroke="#FF78A5" stroke-width="4" stroke-linecap="round"/>
-                <ellipse cx="190" cy="184" rx="13" ry="7" fill="#FF8BAE" opacity=".55"/>
-                <ellipse cx="310" cy="184" rx="13" ry="7" fill="#FF8BAE" opacity=".55"/>
+                <ellipse cx="190" cy="184" rx="13" ry="7" fill="#FF8BAE" opacity=".55"/><ellipse cx="310" cy="184" rx="13" ry="7" fill="#FF8BAE" opacity=".55"/>
               </g>
             </svg>
           </div>
