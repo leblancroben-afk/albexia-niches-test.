@@ -1773,10 +1773,11 @@
     .bb-link:hover { background: rgba(255,107,157,.12); border-bottom-style: solid; }
 
     /* ── Éléments animés du SVG ── */
-    .robot-head { transform-box: fill-box; transform-origin: 50% 100%; }
-    .flip-page  { transform-box: view-box; transform-origin: 130px 228px; }
+    .robot-head { transform-box: fill-box; transform-origin: 50% 92%; }
+    .flip-page  { transform-box: view-box; transform-origin: 130px 186px; }
     .eyes       { transform-box: view-box; }
     .eye        { transform-box: fill-box; transform-origin: 50% 50%; }
+    .arm-right  { transform-box: fill-box; transform-origin: 18% 18%; }
 
     /* Contenu du profil masqué tant que le statut créateur n'est pas connu :
        évite le flash des Paramètres et des sections avant le verdict. */
@@ -1785,17 +1786,19 @@
     @media (prefers-reduced-motion: no-preference) {
       .robot-scene.play { animation: sceneIn .6s ease both; }
 
-      /* Phase 1 : cinq pages tournées une à une, à rythme naturel */
-      .robot-scene.play .flip-page { animation: turnPage .95s cubic-bezier(.45,.05,.35,1) both; }
+      /* Phase 1 : pages tournées une à une vers le robot */
+      .robot-scene.play .flip-page { animation: turnPage .9s cubic-bezier(.45,.05,.35,1) both; }
       .robot-scene.play .flip-page.p1 { animation-delay: .5s; }
       .robot-scene.play .flip-page.p2 { animation-delay: 1.4s; }
       .robot-scene.play .flip-page.p3 { animation-delay: 2.3s; }
       .robot-scene.play .flip-page.p4 { animation-delay: 3.2s; }
       .robot-scene.play .flip-page.p5 { animation-delay: 4.1s; }
 
-      /* Phase 2 : la tête se lève vers l'utilisateur */
+      /* Subtil mouvement de la main droite qui feuillette */
+      .robot-scene.play .arm-right { animation: armFlip 4.5s ease-in-out .4s both; }
+
+      /* Phase 2 : la tête penchée sur le carnet se lève vers l'utilisateur */
       .robot-scene.play .robot-head { animation: headLift 6.4s ease-in-out .2s both; }
-      /* Pendant la lecture, le regard descend vers les pages */
       .robot-scene.play .eyes { animation: eyesDown 6.4s ease-in-out .2s both; }
 
       /* Phase 3 : la bulle apparaît, puis chaque phrase se révèle */
@@ -1806,8 +1809,7 @@
       .robot-scene.play .bb-3 { animation: lineIn .35s ease 6.65s both; }
       .robot-scene.play .bb-4 { animation: lineIn .35s ease 7.05s both; }
 
-      /* Vie permanente : les yeux clignent sans jamais s'arrêter,
-         et le robot respire doucement même une fois la scène terminée */
+      /* Vie permanente : clignement des yeux et respiration douce */
       .robot-scene .eye { animation: eyeBlink 4.2s ease-in-out infinite; }
       .robot-svg { animation: idleBob 3.4s ease-in-out infinite; }
     }
@@ -1816,17 +1818,21 @@
       from { opacity: 0; transform: translateY(14px); }
       to   { opacity: 1; transform: none; }
     }
-    /* Une page se courbe autour de la reliure : elle se réduit, s'incline,
-       puis se pose de l'autre côté */
     @keyframes turnPage {
-      0%   { transform: scaleX(1)   skewY(0deg); }
-      40%  { transform: scaleX(.5)  skewY(-4deg); }
-      50%  { transform: scaleX(.04) skewY(-7deg); }
-      60%  { transform: scaleX(-.5) skewY(-4deg); }
-      100% { transform: scaleX(-1)  skewY(0deg); }
+      0%   { transform: scaleX(1) skewY(0deg); opacity: 0; }
+      12%  { opacity: 1; }
+      45%  { transform: scaleX(.45) skewY(-8deg) translateY(-5px); }
+      55%  { transform: scaleX(-.15) skewY(-6deg) translateY(-6px); }
+      88%  { opacity: 1; }
+      100% { transform: scaleX(-1) skewY(0deg); opacity: 0; }
+    }
+    @keyframes armFlip {
+      0%, 100% { transform: rotate(0deg); }
+      15%, 35%, 55%, 75% { transform: rotate(-5deg) translate(-2px, -3px); }
+      25%, 45%, 65%, 85% { transform: rotate(1deg); }
     }
     @keyframes headLift {
-      0%, 70%  { transform: rotate(13deg) translateY(6px); }
+      0%, 70%   { transform: rotate(11deg) translateY(5px); }
       88%, 100% { transform: rotate(0deg) translateY(0); }
     }
     @keyframes eyeBlink {
@@ -2195,64 +2201,190 @@
               <p class="bb-line bb-3">Vous êtes créateur&nbsp;? <a class="bb-link" href="https://albexia.com/soumettre/">Proposez votre première IA&nbsp;→</a></p>
               <p class="bb-line bb-4">Vous êtes un simple visiteur&nbsp;? Pas de panique, <a class="bb-link" href="https://albexia.com/">retournez explorer l'annuaire&nbsp;→</a></p>
             </div>
-            <svg class="robot-svg" viewBox="0 0 260 300" role="img" aria-label="Petit robot Albexia assis, feuilletant un carnet">
-              <!-- ombre au sol -->
-              <ellipse cx="130" cy="266" rx="82" ry="12" fill="rgba(0,0,0,.30)"/>
-              <!-- jambes croisées -->
-              <path d="M116 200 C94 206 76 220 70 238 C67 249 76 256 92 256 L120 256 C129 256 133 249 131 240 Z" fill="#D9D9E5"/>
-              <path d="M144 200 C166 206 184 220 190 238 C193 249 184 256 168 256 L140 256 C131 256 127 249 129 240 Z" fill="#D9D9E5"/>
-              <!-- pieds -->
-              <ellipse cx="100" cy="250" rx="25" ry="13" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
-              <ellipse cx="160" cy="250" rx="25" ry="13" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
-              <path d="M84 244 a17 8 0 0 1 32 0" fill="none" stroke="#FF6B9D" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-              <path d="M144 244 a17 8 0 0 1 32 0" fill="none" stroke="#FF6B9D" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-              <!-- torse -->
-              <path d="M95 198 C90 158 100 134 130 134 C160 134 170 158 165 198 C150 206 110 206 95 198 Z" fill="#E9E9F2" stroke="#C4C4D2" stroke-width="1.5"/>
-              <circle cx="130" cy="158" r="21" fill="none" stroke="#FF6B9D" stroke-width="3" opacity=".3"/>
-              <circle cx="130" cy="158" r="12" fill="#FF6B9D"/>
-              <circle cx="126" cy="154" r="4" fill="#fff" opacity=".85"/>
-              <!-- bras : les mains tiennent les coins extérieurs du carnet -->
-              <path d="M101 148 C88 160 84 176 86 190" fill="none" stroke="#D9D9E5" stroke-width="15" stroke-linecap="round"/>
-              <path d="M159 148 C172 160 176 176 174 190" fill="none" stroke="#D9D9E5" stroke-width="15" stroke-linecap="round"/>
-              <circle cx="101" cy="148" r="10" fill="#C6C6D4"/>
-              <circle cx="159" cy="148" r="10" fill="#C6C6D4"/>
-              <!-- carnet en V, reliure en bas près du ventre, couvertures vers le spectateur -->
-              <g class="book">
-                <path d="M130 230 L88 192 L83 200 L126 240 Z" fill="#E8447C"/>
-                <path d="M130 230 L172 192 L177 200 L134 240 Z" fill="#FF6B9D"/>
-                <path d="M130 230 L88 192" stroke="#FFD6E5" stroke-width="1.4" stroke-linecap="round"/>
-                <path d="M130 230 L172 192" stroke="#FFD6E5" stroke-width="1.4" stroke-linecap="round"/>
-                <path d="M129 238 L129 252 L131 248 L133 252 L133 238 Z" fill="#E8447C"/>
-                <path class="flip-page p1" d="M130 228 L86 193 L84 199 L130 236 Z" fill="#F6F4ED" stroke="#E0DCD0" stroke-width="1"/>
-                <path class="flip-page p2" d="M130 228 L86 193 L84 199 L130 236 Z" fill="#F6F4ED" stroke="#E0DCD0" stroke-width="1"/>
-                <path class="flip-page p3" d="M130 228 L86 193 L84 199 L130 236 Z" fill="#F6F4ED" stroke="#E0DCD0" stroke-width="1"/>
-                <path class="flip-page p4" d="M130 228 L86 193 L84 199 L130 236 Z" fill="#F6F4ED" stroke="#E0DCD0" stroke-width="1"/>
-                <path class="flip-page p5" d="M130 228 L86 193 L84 199 L130 236 Z" fill="#F6F4ED" stroke="#E0DCD0" stroke-width="1"/>
+            <svg class="robot-svg" viewBox="0 0 260 310" role="img" aria-label="Petit robot Albexia assis en tailleur, tenant un carnet ouvert devant lui">
+              <defs>
+                <!-- Dégradés céramique 3D premium (blanc nacré / titane) -->
+                <linearGradient id="rb-shell" x1="15%" y1="5%" x2="85%" y2="95%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="55%" stop-color="#ECECF4"/>
+                  <stop offset="100%" stop-color="#C8C8D8"/>
+                </linearGradient>
+                <linearGradient id="rb-limb" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E4E4EE"/>
+                  <stop offset="100%" stop-color="#B6B6C8"/>
+                </linearGradient>
+                <linearGradient id="rb-joint" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#525266"/>
+                  <stop offset="100%" stop-color="#282836"/>
+                </linearGradient>
+                <radialGradient id="rb-visor" cx="35%" cy="28%" r="75%">
+                  <stop offset="0%" stop-color="#232334"/>
+                  <stop offset="65%" stop-color="#0D0D15"/>
+                  <stop offset="100%" stop-color="#06060A"/>
+                </radialGradient>
+                <linearGradient id="rb-cover-left" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FF7AA8"/>
+                  <stop offset="100%" stop-color="#D6336C"/>
+                </linearGradient>
+                <linearGradient id="rb-cover-right" x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FF85B1"/>
+                  <stop offset="100%" stop-color="#E8447C"/>
+                </linearGradient>
+                <filter id="rb-glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="2.2" result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <filter id="rb-shadow" x="-15%" y="-15%" width="130%" height="135%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#05050A" flood-opacity="0.45"/>
+                </filter>
+              </defs>
+
+              <!-- 1. Ombre portée au sol (assise large et stable) -->
+              <ellipse cx="130" cy="278" rx="94" ry="14" fill="rgba(0,0,0,.38)"/>
+              <ellipse cx="130" cy="278" rx="64" ry="8" fill="rgba(255,107,157,.12)"/>
+
+              <!-- 2. Jambes repliées en tailleur (perspective assise frontale) -->
+              <g class="robot-legs">
+                <!-- Hanches / bassin articulé -->
+                <path d="M98 194 Q130 206 162 194 L156 218 Q130 226 104 218 Z" fill="url(#rb-joint)"/>
+                <!-- Cuisse gauche partant vers l'extérieur (genou gauche) -->
+                <path d="M104 202 C78 206 54 220 52 238 C50 250 62 258 76 254 L108 242 Z" fill="url(#rb-limb)" stroke="#B0B0C2" stroke-width="1.2"/>
+                <!-- Cuisse droite partant vers l'extérieur (genou droit) -->
+                <path d="M156 202 C182 206 206 220 208 238 C210 250 198 258 184 254 L152 242 Z" fill="url(#rb-limb)" stroke="#B0B0C2" stroke-width="1.2"/>
+                <!-- Genoux articulés -->
+                <circle cx="58" cy="240" r="11" fill="url(#rb-joint)"/>
+                <circle cx="58" cy="240" r="4" fill="#FF6B9D" opacity=".85"/>
+                <circle cx="202" cy="240" r="11" fill="url(#rb-joint)"/>
+                <circle cx="202" cy="240" r="4" fill="#FF6B9D" opacity=".85"/>
+                <!-- Tibias croisés devant (tailleur) -->
+                <path d="M62 246 C86 266 132 270 162 256 C168 252 164 242 154 244 C128 254 90 250 68 236 Z" fill="url(#rb-shell)" stroke="#B8B8C8" stroke-width="1.3"/>
+                <path d="M198 246 C174 268 126 274 96 260 C90 256 94 246 104 248 C130 258 168 252 192 236 Z" fill="url(#rb-shell)" stroke="#B8B8C8" stroke-width="1.3"/>
+                <!-- Pieds posés à plat sur les côtés opposés -->
+                <ellipse cx="166" cy="256" rx="19" ry="10" transform="rotate(-10 166 256)" fill="url(#rb-shell)" stroke="#B0B0C2" stroke-width="1.4"/>
+                <path d="M153 253 Q166 247 179 253" fill="none" stroke="#FF6B9D" stroke-width="2.5" stroke-linecap="round"/>
+                <ellipse cx="94" cy="260" rx="19" ry="10" transform="rotate(10 94 260)" fill="url(#rb-shell)" stroke="#B0B0C2" stroke-width="1.4"/>
+                <path d="M81 257 Q94 251 107 257" fill="none" stroke="#FF6B9D" stroke-width="2.5" stroke-linecap="round"/>
               </g>
-              <!-- mains sur les tranches extérieures, pouces dans le pli -->
-              <circle cx="86" cy="194" r="8" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
-              <circle cx="174" cy="194" r="8" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.5"/>
-              <ellipse cx="122" cy="222" rx="4" ry="6" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.2"/>
-              <ellipse cx="138" cy="222" rx="4" ry="6" fill="#F1F1F7" stroke="#BDBDCB" stroke-width="1.2"/>
-              <!-- tête (s'anime : baisse puis se lève) -->
-              <g class="robot-head">
-                <rect x="123" y="126" width="14" height="18" rx="6" fill="#C6C6D4"/>
-                <rect x="60" y="84" width="18" height="38" rx="9" fill="#D9D9E5" stroke="#BDBDCB" stroke-width="1.5"/>
-                <rect x="182" y="84" width="18" height="38" rx="9" fill="#D9D9E5" stroke="#BDBDCB" stroke-width="1.5"/>
-                <circle cx="69" cy="103" r="4" fill="#FF6B9D"/>
-                <circle cx="191" cy="103" r="4" fill="#FF6B9D"/>
-                <line x1="130" y1="64" x2="130" y2="46" stroke="#BDBDCB" stroke-width="5" stroke-linecap="round"/>
-                <circle cx="130" cy="40" r="13" fill="#FF6B9D" opacity=".22"/>
-                <circle cx="130" cy="40" r="7" fill="#FF6B9D"/>
-                <rect x="74" y="62" width="112" height="84" rx="42" fill="#F1F1F7" stroke="#C4C4D2" stroke-width="1.5"/>
-                <path d="M90 74 Q130 60 170 74" stroke="#FFFFFF" stroke-width="7" fill="none" opacity=".75" stroke-linecap="round"/>
-                <rect x="86" y="80" width="88" height="54" rx="27" fill="#0D0D15"/>
-                <rect x="94" y="86" width="34" height="10" rx="5" fill="#FFFFFF" opacity=".10"/>
-                <g class="eyes">
-                  <path class="eye" d="M105 114 Q113 101 121 114" stroke="#FF6B9D" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-                  <path class="eye" d="M139 114 Q147 101 155 114" stroke="#FF6B9D" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+
+              <!-- 3. Torse ergonomique premium -->
+              <g class="robot-torso">
+                <!-- Coque principale du buste -->
+                <path d="M94 196 C88 156 98 130 130 130 C162 130 172 156 166 196 C152 206 108 206 94 196 Z" fill="url(#rb-shell)" stroke="#B8B8C8" stroke-width="1.4"/>
+                <!-- Lignes d'assemblage / panneaux latéraux -->
+                <path d="M103 142 Q112 168 106 196" fill="none" stroke="#C4C4D4" stroke-width="1.2"/>
+                <path d="M157 142 Q148 168 154 196" fill="none" stroke="#C4C4D4" stroke-width="1.2"/>
+                <!-- Cœur énergétique Albexia -->
+                <circle cx="130" cy="154" r="17" fill="#181824" stroke="#C4C4D4" stroke-width="1.5"/>
+                <circle cx="130" cy="154" r="12" fill="none" stroke="#FF6B9D" stroke-width="2" opacity=".45"/>
+                <circle cx="130" cy="154" r="7.5" fill="#FF6B9D" filter="url(#rb-glow)"/>
+                <circle cx="127.5" cy="151.5" r="2.5" fill="#FFFFFF" opacity=".9"/>
+              </g>
+
+              <!-- 4. Arrière-bras (épaules et coudes derrière le carnet) -->
+              <g class="robot-arms-back">
+                <!-- Épaule + bras gauche -->
+                <circle cx="94" cy="146" r="11" fill="url(#rb-joint)"/>
+                <path d="M90 150 C74 166 70 184 78 198" fill="none" stroke="url(#rb-limb)" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="77" cy="195" r="7.5" fill="url(#rb-joint)"/>
+                <!-- Épaule + bras droit -->
+                <circle cx="166" cy="146" r="11" fill="url(#rb-joint)"/>
+                <path d="M170 150 C186 166 190 184 182 198" fill="none" stroke="url(#rb-limb)" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="183" cy="195" r="7.5" fill="url(#rb-joint)"/>
+              </g>
+
+              <!-- 5. Carnet ouvert tourné vers le robot (le spectateur voit le dos / couverture rose et la tranche supérieure des pages) -->
+              <g class="book" filter="url(#rb-shadow)">
+                <!-- Tranche supérieure des pages (épaisseur papier crème visible par le dessus) -->
+                <path d="M84 184 Q107 175 130 183 Q153 175 176 184 L173 190 Q152 182 130 189 Q108 182 87 190 Z" fill="#F6F3EA" stroke="#D5CFC0" stroke-width="1"/>
+                <!-- Lignes fines de feuillets sur la tranche -->
+                <path d="M86 186 Q107 178 130 185 Q153 178 174 186" fill="none" stroke="#DDD6C5" stroke-width="0.8"/>
+
+                <!-- Pages animées qui se tournent de droite à gauche (côté lecteur) -->
+                <path class="flip-page p1" d="M130 184 Q152 174 173 183 L170 190 Q150 182 130 189 Z" fill="#FFFDF7" stroke="#DCD5C4" stroke-width="0.9"/>
+                <path class="flip-page p2" d="M130 184 Q152 174 173 183 L170 190 Q150 182 130 189 Z" fill="#FFFDF7" stroke="#DCD5C4" stroke-width="0.9"/>
+                <path class="flip-page p3" d="M130 184 Q152 174 173 183 L170 190 Q150 182 130 189 Z" fill="#FFFDF7" stroke="#DCD5C4" stroke-width="0.9"/>
+                <path class="flip-page p4" d="M130 184 Q152 174 173 183 L170 190 Q150 182 130 189 Z" fill="#FFFDF7" stroke="#DCD5C4" stroke-width="0.9"/>
+                <path class="flip-page p5" d="M130 184 Q152 174 173 183 L170 190 Q150 182 130 189 Z" fill="#FFFDF7" stroke="#DCD5C4" stroke-width="0.9"/>
+
+                <!-- Couverture extérieure gauche (face au spectateur, sans points parasites) -->
+                <path d="M82 186 Q106 179 127 187 L127 234 Q106 226 85 232 Z" fill="url(#rb-cover-left)" stroke="#B82559" stroke-width="1.2" stroke-linejoin="round"/>
+                <!-- Couverture extérieure droite (face au spectateur) -->
+                <path d="M178 186 Q154 179 133 187 L133 234 Q154 226 175 232 Z" fill="url(#rb-cover-right)" stroke="#B82559" stroke-width="1.2" stroke-linejoin="round"/>
+                <!-- Dos central (reliure verticale propre en relief) -->
+                <rect x="126.5" y="185" width="7" height="50" rx="2.5" fill="#B82559" stroke="#991B47" stroke-width="1"/>
+                <!-- Nerfs de reliure discrets -->
+                <line x1="127.5" y1="196" x2="132.5" y2="196" stroke="#FF9EC0" stroke-width="1.2" stroke-linecap="round"/>
+                <line x1="127.5" y1="223" x2="132.5" y2="223" stroke="#FF9EC0" stroke-width="1.2" stroke-linecap="round"/>
+                <!-- Reflet satiné sur la couverture -->
+                <path d="M90 193 Q106 188 121 193" fill="none" stroke="#FFB3CE" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+                <path d="M139 193 Q154 188 170 193" fill="none" stroke="#FFB3CE" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+                <!-- Marque-page ruban dépassant proprement en bas -->
+                <path d="M128.5 235 L128.5 247 L130 244 L131.5 247 L131.5 235 Z" fill="#FF6B9D"/>
+              </g>
+
+              <!-- 6. Avant-bras et mains articulées tenant naturellement les bords latéraux du carnet -->
+              <g class="robot-hands">
+                <!-- Avant-bras gauche revenant vers le bord gauche du carnet -->
+                <path d="M77 195 L83 208" fill="none" stroke="url(#rb-shell)" stroke-width="11" stroke-linecap="round"/>
+                <!-- Main gauche (paume + 3 doigts articulés repliés sur la tranche extérieure) -->
+                <g transform="translate(83, 208)">
+                  <rect x="-5" y="-7" width="9" height="14" rx="4.5" fill="url(#rb-shell)" stroke="#9E9EB2" stroke-width="1.2"/>
+                  <rect x="-2" y="-6" width="8" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#8E8EA4" stroke-width="1"/>
+                  <rect x="-1" y="-1.8" width="8.5" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#8E8EA4" stroke-width="1"/>
+                  <rect x="-2" y="2.4" width="8" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#8E8EA4" stroke-width="1"/>
                 </g>
-                <circle cx="130" cy="125" r="3" fill="#FF6B9D" opacity=".9"/>
+
+                <!-- Avant-bras + main droite (avec animation de feuilletage) -->
+                <g class="arm-right">
+                  <path d="M183 195 L177 208" fill="none" stroke="url(#rb-shell)" stroke-width="11" stroke-linecap="round"/>
+                  <g transform="translate(177, 208)">
+                    <rect x="-4" y="-7" width="9" height="14" rx="4.5" fill="url(#rb-shell)" stroke="#9E9EB2" stroke-width="1.2"/>
+                    <rect x="-6" y="-6" width="8" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#8E8EA4" stroke-width="1"/>
+                    <rect x="-7.5" y="-1.8" width="8.5" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#8E8EA4" stroke-width="1"/>
+                    <rect x="-6" y="2.4" width="8" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#8E8EA4" stroke-width="1"/>
+                  </g>
+                </g>
+              </g>
+
+              <!-- 7. Tête premium (s'anime : penchée vers le carnet puis se lève) -->
+              <g class="robot-head">
+                <!-- Cou mécanique -->
+                <rect x="122" y="122" width="16" height="14" rx="5" fill="url(#rb-joint)"/>
+                <line x1="124" y1="127" x2="136" y2="127" stroke="#7A7A90" stroke-width="1.2"/>
+                <line x1="124" y1="131" x2="136" y2="131" stroke="#7A7A90" stroke-width="1.2"/>
+
+                <!-- Oreilles / modules audio latéraux -->
+                <rect x="61" y="82" width="16" height="36" rx="8" fill="url(#rb-limb)" stroke="#A8A8BC" stroke-width="1.3"/>
+                <rect x="183" y="82" width="16" height="36" rx="8" fill="url(#rb-limb)" stroke="#A8A8BC" stroke-width="1.3"/>
+                <circle cx="69" cy="100" r="4" fill="#FF6B9D" filter="url(#rb-glow)"/>
+                <circle cx="191" cy="100" r="4" fill="#FF6B9D" filter="url(#rb-glow)"/>
+
+                <!-- Antenne fine métallique + balise lumineuse -->
+                <line x1="130" y1="60" x2="130" y2="41" stroke="#A8A8BC" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="130" cy="36" r="12" fill="#FF6B9D" opacity=".2"/>
+                <circle cx="130" cy="36" r="6" fill="#FF6B9D" filter="url(#rb-glow)"/>
+                <circle cx="128" cy="34" r="2" fill="#FFFFFF" opacity=".9"/>
+
+                <!-- Casque principal blanc nacré -->
+                <rect x="74" y="58" width="112" height="82" rx="40" fill="url(#rb-shell)" stroke="#B8B8C8" stroke-width="1.5"/>
+                <!-- Reflet spéculaire supérieur -->
+                <path d="M92 70 Q130 57 168 70" stroke="#FFFFFF" stroke-width="6" fill="none" opacity=".85" stroke-linecap="round"/>
+
+                <!-- Visière verre fumé profond -->
+                <rect x="85" y="76" width="90" height="54" rx="26" fill="url(#rb-visor)" stroke="#38384A" stroke-width="1.5"/>
+                <!-- Reflet vitré diagonal sur la visière -->
+                <path d="M96 83 Q116 80 132 85" stroke="#FFFFFF" stroke-width="3.5" fill="none" opacity=".14" stroke-linecap="round"/>
+
+                <!-- Yeux expressifs LED rose Albexia -->
+                <g class="eyes" filter="url(#rb-glow)">
+                  <path class="eye" d="M104 110 Q112 97 120 110" stroke="#FF6B9D" stroke-width="5.2" fill="none" stroke-linecap="round"/>
+                  <path class="eye" d="M140 110 Q148 97 156 110" stroke="#FF6B9D" stroke-width="5.2" fill="none" stroke-linecap="round"/>
+                </g>
+                <!-- Petit sourire LED subtil -->
+                <path d="M126 120 Q130 123 134 120" stroke="#FF6B9D" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>
               </g>
             </svg>
           </div>
