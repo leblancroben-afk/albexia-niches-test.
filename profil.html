@@ -2656,7 +2656,57 @@
 ══════════════════════════════════════════════ -->
 <script src="/js/categories-articles.js"></script>
 <script src="/js/i18n.js"></script>
-<script src="/js/profil-robot.js"></script>
+<script>
+/* ════════════════════════════════════════════════════════════
+   PROFIL — ROBOT « ESPACE RÉSERVÉ » (page profil uniquement)
+   ────────────────────────────────────────────────────────────
+   Point d'entrée unique :
+     window.albexiaSetProfilAccess(estCreateur)
+   À appeler depuis loadSoumissions(), une fois le statut créateur connu.
+   Tant que cet appel n'a pas eu lieu, rien n'est modifié.
+   ════════════════════════════════════════════════════════════ */
+(function () {
+  var PAGE_ID = 'profile-page';
+
+  function pageEl() { return document.getElementById(PAGE_ID); }
+
+  /* Rejoue l'animation à chaque affichage (respecte reduced-motion) */
+  function playRobotScene() {
+    var scene = document.querySelector('#profil-reserve .robot-scene');
+    if (!scene) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    scene.classList.remove('play');
+    void scene.getBoundingClientRect(); /* reflow : relance les keyframes */
+    scene.classList.add('play');
+  }
+
+  /* Affiche (sans accès) ou masque (accès créateur) l'espace réservé */
+  function applyProfilAccess(hasAccess) {
+    var page = pageEl();
+    var reserve = document.getElementById('profil-reserve');
+    if (!page) return;
+    if (hasAccess) {
+      page.classList.remove('no-access');
+      if (reserve) reserve.style.display = 'none';
+      return;
+    }
+    page.classList.add('no-access');
+    if (reserve) reserve.style.display = '';
+    playRobotScene();
+  }
+
+  /* Rejeu de l'animation quand un utilisateur sans accès ouvre Paramètres */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-section="parametres"]') : null;
+    if (t && pageEl() && pageEl().classList.contains('no-access')) {
+      setTimeout(playRobotScene, 60);
+    }
+  });
+
+  window.albexiaSetProfilAccess = applyProfilAccess;
+  window.albexiaPlayRobotScene  = playRobotScene;
+})();
+</script>
 <script>
   /* Nom de catégorie traduit pour l'AFFICHAGE uniquement (la valeur stockée reste le nom français). */
   window.catLabel = function (cat, langue) {
@@ -3917,7 +3967,7 @@
       const reserve = document.getElementById('profil-reserve');
       if (reserve) reserve.style.display = estCreateur ? 'none' : '';
       document.querySelectorAll('.profile-section').forEach(sec => {
-        sec.style.display = estCreateur ? '' : 'none';
+        sec.style.display = (estCreateur || sec.id === 'section-parametres') ? '' : 'none';
       });
       const claims = await getUserClaims_(currentUser.uid);
       userClaimsParOutilId = new Map(claims.map(c => [c.outil_id, c]));
