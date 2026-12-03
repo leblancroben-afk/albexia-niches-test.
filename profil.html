@@ -1721,14 +1721,11 @@
   <style id="robot-empty-styles">
     /* ══════════════════════════════════════════════════════════
        ROBOT VIDE — État « espace réservé » du profil
-       Storyboard : le robot est assis jambes écartées et lit son
-       carnet rose. Perspective correcte : le dos de la couverture
-       (rose) est face au spectateur, la tranche des pages est
-       visible en haut, les pages sont tournées vers le robot.
-       Vie : respiration, tête qui s'incline, yeux-cœurs qui
-       clignent, halo d'antenne, carnet qui suit doucement.
-       Palette : rose Albexia (#FF6B9D), coque blanc nacré,
-       visière noire profonde, yeux en cœur lumineux.
+       Storyboard : 1) le robot feuillette son carnet (recherche)
+                    2) il lève la tête vers l'utilisateur
+                    3) la bulle apparaît avec le message + liens
+       Palette : rose Albexia (#FF6B9D) sur robot blanc/gris,
+       visière noire façon capture, yeux souriants roses.
        ══════════════════════════════════════════════════════════ */
 
     .profil-reserve { max-width: 520px; margin: 0 auto; padding: 28px 12px 48px; }
@@ -1775,11 +1772,12 @@
     }
     .bb-link:hover { background: rgba(255,107,157,.12); border-bottom-style: solid; }
 
-    /* ── Origines de transformation pour les animations ── */
+    /* ── Éléments animés du SVG ── */
     .robot-head { transform-box: fill-box; transform-origin: 50% 92%; }
-    .book, .robot-hands { transform-box: fill-box; transform-origin: 50% 100%; }
-    .antenna-halo, .antenna-ball { transform-box: fill-box; transform-origin: 50% 50%; }
-    .eye-l, .eye-r { transform-box: fill-box; transform-origin: 50% 55%; }
+    .flip-page  { transform-box: view-box; transform-origin: 130px 186px; }
+    .eyes       { transform-box: view-box; }
+    .eye        { transform-box: fill-box; transform-origin: 50% 50%; }
+    .arm-right  { transform-box: fill-box; transform-origin: 18% 18%; }
 
     /* Contenu du profil masqué tant que le statut créateur n'est pas connu :
        évite le flash des Paramètres et des sections avant le verdict. */
@@ -1788,28 +1786,66 @@
     @media (prefers-reduced-motion: no-preference) {
       .robot-scene.play { animation: sceneIn .6s ease both; }
 
-      /* La bulle apparaît, puis chaque phrase se révèle */
-      .robot-scene.play .robot-bubble { animation: bubblePop .5s cubic-bezier(.2,1.3,.4,1) 1.05s both; }
-      .robot-scene.play .bb-line { opacity: 0; }
-      .robot-scene.play .bb-1 { animation: lineIn .35s ease 1.3s both; }
-      .robot-scene.play .bb-2 { animation: lineIn .35s ease 1.6s both; }
-      .robot-scene.play .bb-3 { animation: lineIn .35s ease 1.95s both; }
-      .robot-scene.play .bb-4 { animation: lineIn .35s ease 2.3s both; }
+      /* Phase 1 : pages tournées une à une vers le robot */
+      .robot-scene.play .flip-page { animation: turnPage .9s cubic-bezier(.45,.05,.35,1) both; }
+      .robot-scene.play .flip-page.p1 { animation-delay: .5s; }
+      .robot-scene.play .flip-page.p2 { animation-delay: 1.4s; }
+      .robot-scene.play .flip-page.p3 { animation-delay: 2.3s; }
+      .robot-scene.play .flip-page.p4 { animation-delay: 3.2s; }
+      .robot-scene.play .flip-page.p5 { animation-delay: 4.1s; }
 
-      /* Vie permanente : respiration, tête, carnet, antenne, clignement */
-      .robot-svg { animation: idleBob 3.6s ease-in-out .6s infinite; }
-      .robot-head { animation: headTilt 7s ease-in-out 1.1s infinite; }
-      .book { animation: bookSway 5.2s ease-in-out 1.2s infinite; }
-      .robot-hands { animation: bookSway 5.2s ease-in-out 1.2s infinite; }
-      .antenna-halo { animation: haloPulse 2.6s ease-in-out infinite; }
-      .antenna-ball { animation: ballPulse 2.6s ease-in-out infinite; }
-      .eye-l { animation: eyeBlinkL 4.4s ease-in-out 1.4s infinite; }
-      .eye-r { animation: eyeBlinkR 4.4s ease-in-out 1.4s infinite; }
+      /* Subtil mouvement de la main droite qui feuillette */
+      .robot-scene.play .arm-right { animation: armFlip 4.5s ease-in-out .4s both; }
+
+      /* Phase 2 : la tête penchée sur le carnet se lève vers l'utilisateur */
+      .robot-scene.play .robot-head { animation: headLift 6.4s ease-in-out .2s both; }
+      .robot-scene.play .eyes { animation: eyesDown 6.4s ease-in-out .2s both; }
+
+      /* Phase 3 : la bulle apparaît, puis chaque phrase se révèle */
+      .robot-scene.play .robot-bubble { animation: bubblePop .5s cubic-bezier(.2,1.3,.4,1) 5.6s both; }
+      .robot-scene.play .bb-line { opacity: 0; }
+      .robot-scene.play .bb-1 { animation: lineIn .35s ease 5.9s both; }
+      .robot-scene.play .bb-2 { animation: lineIn .35s ease 6.25s both; }
+      .robot-scene.play .bb-3 { animation: lineIn .35s ease 6.65s both; }
+      .robot-scene.play .bb-4 { animation: lineIn .35s ease 7.05s both; }
+
+      /* Vie permanente : clignement des yeux et respiration douce */
+      .robot-scene .eye { animation: eyeBlink 4.2s ease-in-out infinite; }
     }
 
     @keyframes sceneIn {
       from { opacity: 0; transform: translateY(14px); }
       to   { opacity: 1; transform: none; }
+    }
+    @keyframes turnPage {
+      0%   { transform: scaleX(1) skewY(0deg); opacity: 0; }
+      12%  { opacity: 1; }
+      45%  { transform: scaleX(.45) skewY(-8deg) translateY(-5px); }
+      55%  { transform: scaleX(-.15) skewY(-6deg) translateY(-6px); }
+      88%  { opacity: 1; }
+      100% { transform: scaleX(-1) skewY(0deg); opacity: 0; }
+    }
+    @keyframes armFlip {
+      0%, 100% { transform: rotate(0deg); }
+      15%, 35%, 55%, 75% { transform: rotate(-5deg) translate(-2px, -3px); }
+      25%, 45%, 65%, 85% { transform: rotate(1deg); }
+    }
+    @keyframes headLift {
+      0%, 70%   { transform: rotate(11deg) translateY(5px); }
+      88%, 100% { transform: rotate(0deg) translateY(0); }
+    }
+    @keyframes eyeBlink {
+      0%, 86%, 100% { transform: scaleY(1); }
+      90%, 93%      { transform: scaleY(.12); }
+      96%           { transform: scaleY(1); }
+    }
+    @keyframes eyesDown {
+      0%, 70%   { transform: translateY(4px); }
+      88%, 100% { transform: translateY(0); }
+    }
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-2px); }
     }
     @keyframes bubblePop {
       from { opacity: 0; transform: translateY(12px) scale(.7); }
@@ -1818,39 +1854,6 @@
     @keyframes lineIn {
       from { opacity: 0; transform: translateY(5px); }
       to   { opacity: 1; transform: none; }
-    }
-    @keyframes idleBob {
-      0%, 100% { transform: translateY(0); }
-      50%      { transform: translateY(-2.5px); }
-    }
-    /* Lecture naturelle : la tête bascule doucement d'un côté, puis de l'autre */
-    @keyframes headTilt {
-      0%, 100% { transform: rotate(0deg); }
-      30%      { transform: rotate(-2.4deg); }
-      65%      { transform: rotate(1.8deg); }
-    }
-    /* Le carnet suit la respiration, comme tenu entre les mains */
-    @keyframes bookSway {
-      0%, 100% { transform: rotate(0deg) translateY(0); }
-      50%      { transform: rotate(-1.3deg) translateY(-1.5px); }
-    }
-    @keyframes haloPulse {
-      0%, 100% { opacity: .18; transform: scale(1); }
-      50%      { opacity: .42; transform: scale(1.28); }
-    }
-    @keyframes ballPulse {
-      0%, 100% { opacity: .92; transform: scale(1); }
-      50%      { opacity: 1; transform: scale(1.08); }
-    }
-    @keyframes eyeBlinkL {
-      0%, 87%, 100% { transform: translate(107px, 99px) scaleY(1); }
-      90%, 93%      { transform: translate(107px, 99px) scaleY(.12); }
-      96%           { transform: translate(107px, 99px) scaleY(1); }
-    }
-    @keyframes eyeBlinkR {
-      0%, 87%, 100% { transform: translate(153px, 99px) scaleY(1); }
-      90%, 93%      { transform: translate(153px, 99px) scaleY(.12); }
-      96%           { transform: translate(153px, 99px) scaleY(1); }
     }
 
     /* ── Utilisateur sans accès créateur ──
@@ -1865,6 +1868,94 @@
     #profile-page.no-access #section-parametres .settings-stack { display: none !important; }
     #profile-page.no-access #profil-reserve { display: block !important; }
 
+
+    /* ── Robot SVG : animations premium ───────────────────────── */
+    .robot-figure {
+      position: relative;
+      width: min(300px, 100%);
+      margin: 0 auto;
+      isolation: isolate;
+    }
+    .robot-svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .robot-glow {
+      position: absolute; left: 50%; top: 40%;
+      width: 78%; height: 62%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(closest-side, rgba(255,107,157,.28), rgba(255,107,157,0));
+      z-index: -1; pointer-events: none; opacity: .6;
+    }
+    .rb-page { opacity: 0; transform-box: view-box; transform-origin: 150px 224px; }
+    .rb-arm  { transform-box: view-box; transform-origin: 196px 160px; }
+    .rb-head { transform-box: view-box; transform-origin: 150px 140px; }
+    .rb-torso, .rb-legs { transform-box: view-box; transform-origin: 150px 300px; }
+    .robot-blink {
+      transform-box: fill-box; transform-origin: 50% 50%;
+      transform: scaleY(0); opacity: 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .robot-figure { animation: robotFloat 6s ease-in-out infinite; }
+      .robot-glow   { animation: robotGlow 4.8s ease-in-out infinite; }
+      .rb-torso     { animation: rbBreathe 4.2s ease-in-out infinite; }
+      .rb-antenna   { animation: rbAntenna 2.4s ease-in-out infinite; }
+      .rb-eyes      { animation: rbEyesGlow 3.2s ease-in-out infinite; }
+      .robot-blink  { animation: robotBlink 5.2s ease-in-out infinite; }
+
+      /* Scène jouée une fois à l'affichage */
+      .robot-scene.play .robot-figure { animation: robotIn .6s ease both, robotFloat 6s ease-in-out .6s infinite; }
+      .robot-scene.play .rb-page.p1 { animation: rbTurn .9s cubic-bezier(.45,.05,.35,1) .5s both; }
+      .robot-scene.play .rb-page.p2 { animation: rbTurn .9s cubic-bezier(.45,.05,.35,1) 1.4s both; }
+      .robot-scene.play .rb-page.p3 { animation: rbTurn .9s cubic-bezier(.45,.05,.35,1) 2.3s both; }
+      .robot-scene.play .rb-page.p4 { animation: rbTurn .9s cubic-bezier(.45,.05,.35,1) 3.2s both; }
+      .robot-scene.play .rb-page.p5 { animation: rbTurn .9s cubic-bezier(.45,.05,.35,1) 4.1s both; }
+      .robot-scene.play .rb-arm  { animation: rbArm 4.5s ease-in-out .4s both; }
+      .robot-scene.play .rb-head { animation: rbHeadLift 6.4s ease-in-out .2s both; }
+    }
+    @keyframes robotFloat {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-9px); }
+    }
+    @keyframes robotIn {
+      from { opacity: 0; transform: translateY(18px) scale(.96); filter: blur(4px); }
+      to   { opacity: 1; transform: none; filter: none; }
+    }
+    @keyframes robotGlow {
+      0%, 100% { opacity: .45; transform: translate(-50%,-50%) scale(.96); }
+      50%      { opacity: .85; transform: translate(-50%,-50%) scale(1.04); }
+    }
+    @keyframes robotBlink {
+      0%, 88%, 100% { opacity: 0; transform: scaleY(0); }
+      91%, 94%      { opacity: 1; transform: scaleY(1); }
+      97%           { opacity: 0; transform: scaleY(0); }
+    }
+    @keyframes rbBreathe {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.012); }
+    }
+    @keyframes rbAntenna {
+      0%, 100% { opacity: .75; }
+      50%      { opacity: 1; }
+    }
+    @keyframes rbEyesGlow {
+      0%, 100% { opacity: .85; }
+      50%      { opacity: 1; }
+    }
+    @keyframes rbTurn {
+      0%   { transform: scaleX(1); opacity: 0; }
+      12%  { opacity: 1; }
+      45%  { transform: scaleX(.45) skewY(-6deg) translateY(-4px); }
+      55%  { transform: scaleX(-.15) skewY(-4deg) translateY(-5px); }
+      88%  { opacity: 1; }
+      100% { transform: scaleX(-1); opacity: 0; }
+    }
+    @keyframes rbArm {
+      0%, 100% { transform: rotate(0deg); }
+      15%, 35%, 55%, 75% { transform: rotate(-4deg); }
+      25%, 45%, 65%, 85% { transform: rotate(1deg); }
+    }
+    @keyframes rbHeadLift {
+      0%, 70%   { transform: rotate(5deg) translateY(4px); }
+      88%, 100% { transform: rotate(0deg) translateY(0); }
+    }
     @media (max-width: 480px) {
       .robot-bubble { padding: 14px 15px 11px; }
       .bb-line { font-size: .82rem; }
@@ -2197,182 +2288,99 @@
               <p class="bb-line bb-3">Vous êtes créateur&nbsp;? <a class="bb-link" href="https://albexia.com/soumettre/">Proposez votre première IA&nbsp;→</a></p>
               <p class="bb-line bb-4">Vous êtes un simple visiteur&nbsp;? Pas de panique, <a class="bb-link" href="https://albexia.com/">retournez explorer l'annuaire&nbsp;→</a></p>
             </div>
-            <svg class="robot-svg" viewBox="0 0 260 300" role="img" aria-label="Petit robot Albexia assis jambes écartées, lisant son carnet rose">
-              <defs>
-                <!-- Coque céramique 3D premium (blanc nacré) -->
-                <linearGradient id="rb-shell" x1="15%" y1="2%" x2="85%" y2="98%">
-                  <stop offset="0%" stop-color="#FFFFFF"/>
-                  <stop offset="52%" stop-color="#F1EFF7"/>
-                  <stop offset="100%" stop-color="#C7C5D9"/>
-                </linearGradient>
-                <linearGradient id="rb-limb" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#EEEAF5"/>
-                  <stop offset="100%" stop-color="#B3B0C9"/>
-                </linearGradient>
-                <linearGradient id="rb-joint" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#505066"/>
-                  <stop offset="100%" stop-color="#23232F"/>
-                </linearGradient>
-                <radialGradient id="rb-visor" cx="36%" cy="24%" r="82%">
-                  <stop offset="0%" stop-color="#2A2A40"/>
-                  <stop offset="55%" stop-color="#101018"/>
-                  <stop offset="100%" stop-color="#050509"/>
-                </radialGradient>
-                <linearGradient id="rb-cover" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FF8FB6"/>
-                  <stop offset="50%" stop-color="#F5578F"/>
-                  <stop offset="100%" stop-color="#D6336C"/>
-                </linearGradient>
-                <linearGradient id="rb-spine" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#C42E64"/>
-                  <stop offset="100%" stop-color="#991B47"/>
-                </linearGradient>
-                <radialGradient id="rb-heart" cx="35%" cy="28%" r="85%">
-                  <stop offset="0%" stop-color="#FFC4D9"/>
-                  <stop offset="55%" stop-color="#FF6B9D"/>
-                  <stop offset="100%" stop-color="#E23E77"/>
-                </radialGradient>
-                <filter id="rb-glow" x="-40%" y="-40%" width="180%" height="180%">
-                  <feGaussianBlur stdDeviation="2.4" result="b"/>
-                  <feMerge>
-                    <feMergeNode in="b"/>
-                    <feMergeNode in="SourceGraphic"/>
-                  </feMerge>
-                </filter>
-                <filter id="rb-soft" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#05050A" flood-opacity="0.42"/>
-                </filter>
-              </defs>
+            <div class="robot-figure" role="img" aria-label="Petit robot Albexia assis en tailleur, lisant un carnet rose">
+  <span class="robot-glow" aria-hidden="true"></span>
+  <svg class="robot-svg" viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="rbShadow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#000" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#000" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="rbPink" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fbe3ea"/>
+        <stop offset="1" stop-color="#e7aabb"/>
+      </linearGradient>
+      <linearGradient id="rbBook" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff8fb4"/>
+        <stop offset="1" stop-color="#e96d98"/>
+      </linearGradient>
+      <linearGradient id="rbDark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#5d5263"/>
+        <stop offset="1" stop-color="#3b3343"/>
+      </linearGradient>
+      <filter id="rbGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="2.4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
 
-              <!-- 1. Ombre portée au sol (assise large et stable) -->
-              <ellipse cx="130" cy="284" rx="97" ry="13" fill="rgba(0,0,0,.42)"/>
-              <ellipse cx="130" cy="284" rx="58" ry="7" fill="rgba(255,107,157,.15)"/>
+    <!-- Ombre au sol -->
+    <ellipse class="rb-ground" cx="150" cy="300" rx="112" ry="13" fill="url(#rbShadow)"/>
 
-              <!-- 2. Jambes écartées, assises — semelles tournées vers le spectateur -->
-              <g class="robot-legs">
-                <!-- Bassin articulé -->
-                <path d="M96 198 Q130 211 164 198 L158 219 Q130 227 102 219 Z" fill="url(#rb-joint)"/>
-                <!-- Cuisses -->
-                <path d="M101 205 C77 209 60 221 55 240" fill="none" stroke="url(#rb-limb)" stroke-width="17" stroke-linecap="round"/>
-                <path d="M159 205 C183 209 200 221 205 240" fill="none" stroke="url(#rb-limb)" stroke-width="17" stroke-linecap="round"/>
-                <!-- Genoux -->
-                <circle cx="54" cy="243" r="11" fill="url(#rb-joint)"/>
-                <circle cx="54" cy="243" r="4.2" fill="#FF6B9D" opacity=".9"/>
-                <circle cx="206" cy="243" r="11" fill="url(#rb-joint)"/>
-                <circle cx="206" cy="243" r="4.2" fill="#FF6B9D" opacity=".9"/>
-                <!-- Molets repliés -->
-                <path d="M55 243 C57 255 63 264 75 270" fill="none" stroke="url(#rb-limb)" stroke-width="14" stroke-linecap="round"/>
-                <path d="M205 243 C203 255 197 264 185 270" fill="none" stroke="url(#rb-limb)" stroke-width="14" stroke-linecap="round"/>
-                <!-- Pieds : semelle face au spectateur -->
-                <g transform="translate(64,276) rotate(-12)">
-                  <ellipse rx="21" ry="11" fill="url(#rb-shell)" stroke="#AEACC4" stroke-width="1.4"/>
-                  <ellipse cx="-3" cy="1" rx="13" ry="6.5" fill="#EFEDF6" stroke="#C6C4D8" stroke-width="1"/>
-                  <path d="M-12 -1 Q-2 -5 9 -1" fill="none" stroke="#FF6B9D" stroke-width="2.6" stroke-linecap="round"/>
-                </g>
-                <g transform="translate(196,276) rotate(12)">
-                  <ellipse rx="21" ry="11" fill="url(#rb-shell)" stroke="#AEACC4" stroke-width="1.4"/>
-                  <ellipse cx="3" cy="1" rx="13" ry="6.5" fill="#EFEDF6" stroke="#C6C4D8" stroke-width="1"/>
-                  <path d="M-9 -1 Q2 -5 12 -1" fill="none" stroke="#FF6B9D" stroke-width="2.6" stroke-linecap="round"/>
-                </g>
-              </g>
+    <!-- Jambes et pieds -->
+    <g class="rb-legs">
+      <path d="M124 236 L84 262" stroke="url(#rbPink)" stroke-width="26" stroke-linecap="round"/>
+      <path d="M176 236 L216 262" stroke="url(#rbPink)" stroke-width="26" stroke-linecap="round"/>
+      <ellipse cx="72" cy="272" rx="24" ry="15" transform="rotate(-18 72 272)" fill="url(#rbDark)"/>
+      <ellipse cx="228" cy="272" rx="24" ry="15" transform="rotate(18 228 272)" fill="url(#rbDark)"/>
+      <path d="M58 268 Q72 258 86 268" stroke="#e98fae" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M242 268 Q228 258 214 268" stroke="#e98fae" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
 
-              <!-- 3. Torse ergonomique premium -->
-              <g class="robot-torso">
-                <path d="M91 203 C85 158 97 129 130 129 C163 129 175 158 169 203 C153 215 107 215 91 203 Z" fill="url(#rb-shell)" stroke="#C4C2D6" stroke-width="1.4"/>
-                <!-- Lignes d'assemblage / panneaux -->
-                <path d="M101 142 Q111 168 105 202" fill="none" stroke="#D3D1E2" stroke-width="1.2"/>
-                <path d="M159 142 Q149 168 155 202" fill="none" stroke="#D3D1E2" stroke-width="1.2"/>
-                <!-- Cœur énergétique Albexia -->
-                <circle cx="130" cy="157" r="17" fill="#171722" stroke="#C9C7DA" stroke-width="1.5"/>
-                <circle cx="130" cy="157" r="11.5" fill="none" stroke="#FF6B9D" stroke-width="2" opacity=".45"/>
-                <circle cx="130" cy="157" r="7" fill="url(#rb-heart)" filter="url(#rb-glow)"/>
-                <circle cx="127.5" cy="154.5" r="2.2" fill="#FFFFFF" opacity=".9"/>
-              </g>
+    <!-- Torse -->
+    <g class="rb-torso">
+      <rect x="98" y="138" width="104" height="104" rx="44" fill="url(#rbPink)"/>
+      <rect x="112" y="150" width="76" height="10" rx="5" fill="#f08fae" opacity=".55"/>
+      <circle cx="150" cy="182" r="11" fill="#ff8fb4" filter="url(#rbGlow)"/>
+      <circle cx="150" cy="182" r="5" fill="#ffd1e0"/>
+    </g>
 
-              <!-- 4. Bras passant derrière le carnet (perspective : mains devant) -->
-              <g class="robot-arms">
-                <circle cx="93" cy="145" r="11" fill="url(#rb-joint)"/>
-                <circle cx="167" cy="145" r="11" fill="url(#rb-joint)"/>
-                <path d="M91 151 C72 166 65 188 75 207" fill="none" stroke="url(#rb-limb)" stroke-width="13" stroke-linecap="round"/>
-                <path d="M169 151 C188 166 195 188 185 207" fill="none" stroke="url(#rb-limb)" stroke-width="13" stroke-linecap="round"/>
-                <circle cx="70" cy="183" r="7" fill="url(#rb-joint)"/>
-                <circle cx="190" cy="183" r="7" fill="url(#rb-joint)"/>
-                <!-- Avant-bras revenant vers les coins du carnet -->
-                <path d="M75 207 L86 231" fill="none" stroke="url(#rb-shell)" stroke-width="11" stroke-linecap="round"/>
-                <path d="M185 207 L174 231" fill="none" stroke="url(#rb-shell)" stroke-width="11" stroke-linecap="round"/>
-              </g>
+    <!-- Bras gauche (fixe) -->
+    <g class="rb-arm-left">
+      <circle cx="104" cy="160" r="10" fill="url(#rbDark)"/>
+      <path d="M104 160 L132 210" stroke="url(#rbPink)" stroke-width="18" stroke-linecap="round"/>
+      <rect x="120" y="204" width="24" height="22" rx="10" fill="url(#rbDark)"/>
+    </g>
 
-              <!-- 5. Carnet : DOS de couverture vers nous, pages vers le robot.
-                      La tranche blanche des pages est visible en haut (lue de dessus). -->
-              <g class="book" filter="url(#rb-soft)">
-                <!-- Tranche supérieure des pages (épaisseur papier crème) -->
-                <path d="M86 199 Q130 190 174 199 L172 206 Q130 197 88 206 Z" fill="#F8F5ED" stroke="#D9D3C3" stroke-width="1"/>
-                <path d="M88 201 Q130 193 172 201" fill="none" stroke="#E4DECD" stroke-width=".8"/>
-                <path d="M89 204 Q130 196 171 204" fill="none" stroke="#E4DECD" stroke-width=".8"/>
-                <!-- Dos de couverture rose, face au spectateur -->
-                <path d="M84 203 Q130 194 176 203 L172 246 Q130 238 88 246 Z" fill="url(#rb-cover)" stroke="#B0285A" stroke-width="1.4" stroke-linejoin="round"/>
-                <!-- Bord inférieur / dos de reliure -->
-                <path d="M88 246 Q130 238 172 246 L171 251 Q130 243 89 251 Z" fill="url(#rb-spine)"/>
-                <!-- Reflets satinés -->
-                <path d="M97 212 Q130 205 163 212" fill="none" stroke="#FFC3D7" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-                <path d="M101 219 Q130 213 159 219" fill="none" stroke="#FFC3D7" stroke-width="1.4" stroke-linecap="round" opacity=".35"/>
-                <!-- Marque-page ruban -->
-                <path d="M126.8 251 L126.8 264 L130 260.4 L133.2 264 L133.2 251 Z" fill="#FF6B9D" stroke="#C42E64" stroke-width=".8"/>
-              </g>
+    <!-- Bras droit (bouge pendant la lecture) -->
+    <g class="rb-arm">
+      <circle cx="196" cy="160" r="10" fill="url(#rbDark)"/>
+      <path d="M196 160 L168 210" stroke="url(#rbPink)" stroke-width="18" stroke-linecap="round"/>
+      <rect x="156" y="204" width="24" height="22" rx="10" fill="url(#rbDark)"/>
+    </g>
 
-              <!-- 6. Mains articulées posées sur le bord inférieur du carnet -->
-              <g class="robot-hands">
-                <g transform="translate(89,243) rotate(-9)">
-                  <rect x="-6.5" y="-8" width="13" height="16" rx="6" fill="url(#rb-shell)" stroke="#9D9BB5" stroke-width="1.2"/>
-                  <rect x="-8.5" y="1" width="15" height="4.2" rx="2.1" fill="#FFFFFF" stroke="#8B89A3" stroke-width="1"/>
-                  <rect x="-8.5" y="6" width="14" height="4.2" rx="2.1" fill="#FFFFFF" stroke="#8B89A3" stroke-width="1"/>
-                  <path d="M-6 -3 h8 M-6 1 h9 M-6 5 h8" stroke="#C6C4D8" stroke-width=".7"/>
-                </g>
-                <g transform="translate(171,243) rotate(9)">
-                  <rect x="-6.5" y="-8" width="13" height="16" rx="6" fill="url(#rb-shell)" stroke="#9D9BB5" stroke-width="1.2"/>
-                  <rect x="-6.5" y="1" width="15" height="4.2" rx="2.1" fill="#FFFFFF" stroke="#8B89A3" stroke-width="1"/>
-                  <rect x="-5.5" y="6" width="14" height="4.2" rx="2.1" fill="#FFFFFF" stroke="#8B89A3" stroke-width="1"/>
-                  <path d="M-2 -3 h8 M-3 1 h9 M-2 5 h8" stroke="#C6C4D8" stroke-width=".7"/>
-                </g>
-              </g>
+    <!-- Carnet -->
+    <g class="rb-book">
+      <path d="M150 200 Q126 188 106 196 L106 242 Q126 236 150 248 Z" fill="url(#rbBook)"/>
+      <path d="M150 200 Q174 188 194 196 L194 242 Q174 236 150 248 Z" fill="url(#rbBook)"/>
+      <path d="M112 202 Q128 196 146 204 L146 240 Q128 234 112 240 Z" fill="#fff6ee"/>
+      <path d="M188 202 Q172 196 154 204 L154 240 Q172 234 188 240 Z" fill="#fff6ee"/>
+      <!-- Pages qui se tournent -->
+      <path class="rb-page p1" d="M150 200 Q174 188 194 196 L194 242 Q174 236 150 248 Z" fill="#fffdf7"/>
+      <path class="rb-page p2" d="M150 200 Q174 188 194 196 L194 242 Q174 236 150 248 Z" fill="#fffdf7"/>
+      <path class="rb-page p3" d="M150 200 Q174 188 194 196 L194 242 Q174 236 150 248 Z" fill="#fffdf7"/>
+      <path class="rb-page p4" d="M150 200 Q174 188 194 196 L194 242 Q174 236 150 248 Z" fill="#fffdf7"/>
+      <path class="rb-page p5" d="M150 200 Q174 188 194 196 L194 242 Q174 236 150 248 Z" fill="#fffdf7"/>
+    </g>
 
-              <!-- 7. Tête premium -->
-              <g class="robot-head">
-                <!-- Cou mécanique -->
-                <rect x="121" y="120" width="18" height="15" rx="6" fill="url(#rb-joint)"/>
-                <line x1="124" y1="125" x2="136" y2="125" stroke="#7C7C92" stroke-width="1.2"/>
-                <line x1="124" y1="129" x2="136" y2="129" stroke="#7C7C92" stroke-width="1.2"/>
-
-                <!-- Oreilles / modules audio -->
-                <rect x="59" y="82" width="17" height="38" rx="8.5" fill="url(#rb-limb)" stroke="#A6A4BE" stroke-width="1.3"/>
-                <rect x="184" y="82" width="17" height="38" rx="8.5" fill="url(#rb-limb)" stroke="#A6A4BE" stroke-width="1.3"/>
-                <circle cx="67.5" cy="101" r="4" fill="#FF6B9D" filter="url(#rb-glow)"/>
-                <circle cx="192.5" cy="101" r="4" fill="#FF6B9D" filter="url(#rb-glow)"/>
-
-                <!-- Antenne + balise lumineuse -->
-                <line x1="130" y1="60" x2="130" y2="44" stroke="#A6A4BE" stroke-width="4" stroke-linecap="round"/>
-                <circle class="antenna-halo" cx="130" cy="37" r="12" fill="#FF6B9D" opacity=".18"/>
-                <circle class="antenna-ball" cx="130" cy="37" r="6.5" fill="url(#rb-heart)" filter="url(#rb-glow)"/>
-                <circle cx="128" cy="35" r="2" fill="#FFFFFF" opacity=".9"/>
-
-                <!-- Casque blanc nacré -->
-                <rect x="71" y="57" width="118" height="82" rx="40" fill="url(#rb-shell)" stroke="#C4C2D6" stroke-width="1.5"/>
-                <!-- Reflet spéculaire supérieur -->
-                <path d="M90 70 Q130 56 170 70" stroke="#FFFFFF" stroke-width="6" fill="none" opacity=".85" stroke-linecap="round"/>
-
-                <!-- Visière verre fumé profond -->
-                <rect x="83" y="76" width="94" height="55" rx="26" fill="url(#rb-visor)" stroke="#3A3A4E" stroke-width="1.5"/>
-                <path d="M94 84 Q114 80 132 85" stroke="#FFFFFF" stroke-width="3.5" fill="none" opacity=".13" stroke-linecap="round"/>
-
-                <!-- Yeux en cœur LED rose Albexia -->
-                <g class="eyes" filter="url(#rb-glow)">
-                  <g class="eye-l" transform="translate(107,99)"><path d="M0 4 C0 1 -2 -1 -5 -1 C-8 -1 -10 1 -10 4 C-10 8 -5 11 0 15 C5 11 10 8 10 4 C10 1 8 -1 5 -1 C2 -1 0 1 0 4 Z" fill="url(#rb-heart)"/></g>
-                  <g class="eye-r" transform="translate(153,99)"><path d="M0 4 C0 1 -2 -1 -5 -1 C-8 -1 -10 1 -10 4 C-10 8 -5 11 0 15 C5 11 10 8 10 4 C10 1 8 -1 5 -1 C2 -1 0 1 0 4 Z" fill="url(#rb-heart)"/></g>
-                </g>
-                <!-- Petit sourire LED -->
-                <path d="M124 121 Q130 125 136 121" stroke="#FF6B9D" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".95"/>
-              </g>
-            </svg>
+    <!-- Tête (se penche puis se relève) -->
+    <g class="rb-head">
+      <line x1="150" y1="46" x2="150" y2="28" stroke="#8a6b75" stroke-width="3" stroke-linecap="round"/>
+      <circle class="rb-antenna" cx="150" cy="24" r="8" fill="#ff6fa3" filter="url(#rbGlow)"/>
+      <rect x="84" y="70" width="14" height="28" rx="7" fill="#d98fa3"/>
+      <rect x="202" y="70" width="14" height="28" rx="7" fill="#d98fa3"/>
+      <rect x="90" y="40" width="120" height="100" rx="46" fill="url(#rbPink)"/>
+      <rect x="104" y="58" width="92" height="66" rx="26" fill="#0c0a12"/>
+      <g class="rb-eyes" filter="url(#rbGlow)" fill="#ff7fb0">
+        <path d="M131 80 C131 72 120 70 120 79 C120 86 131 92 131 96 C131 92 142 86 142 79 C142 70 131 72 131 80 Z"/>
+        <path d="M169 80 C169 72 158 70 158 79 C158 86 169 92 169 96 C169 92 180 86 180 79 C180 70 169 72 169 80 Z"/>
+      </g>
+      <path d="M140 105 Q150 113 160 105" stroke="#ff7fb0" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#rbGlow)"/>
+      <rect class="robot-blink" x="104" y="70" width="92" height="22" rx="10" fill="#0c0a12"/>
+      <rect x="128" y="138" width="44" height="12" rx="5" fill="#6d5c66"/>
+    </g>
+  </svg>
+</div>
           </div>
         </div>
         <div class="settings-stack">
