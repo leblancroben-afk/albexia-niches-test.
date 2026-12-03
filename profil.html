@@ -2037,6 +2037,11 @@
         <div class="section-header">
           <div class="section-title"><svg class="ic ic-gear" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gear"/></svg> <span data-i18n="profil.settingsTitle">Paramètres</span></div>
         </div>
+        <div id="profil-reserve" style="display:none;padding:40px 20px;text-align:center">
+          <h2>Espace créateurs</h2>
+          <p>Cet espace est réservé aux créateurs d'outils. Vous pouvez aimer et commenter les outils directement depuis leurs pages.</p>
+          <p><a class="btn btn-primary" href="/">Retour à l'accueil</a></p>
+        </div>
         <div class="settings-stack">
 
           <!-- PROFIL -->
@@ -3714,6 +3719,14 @@
       renderPlanParametres();
       renderHistoriquePaiements();
       renderUpgradeOutil();
+      // Accès réservé aux créateurs : soumission d'outil ou demande d'upgrade autorisée
+      const demandesCompte = await getDemandesUpgradeEmail(currentUser.email).catch(() => []);
+      const estCreateur = (userSoumissions || []).length > 0 || demandesCompte.length > 0;
+      const reserve = document.getElementById('profil-reserve');
+      if (reserve) reserve.style.display = estCreateur ? 'none' : '';
+      document.querySelectorAll('.profile-section').forEach(sec => {
+        sec.style.display = estCreateur ? '' : 'none';
+      });
       const claims = await getUserClaims_(currentUser.uid);
       userClaimsParOutilId = new Map(claims.map(c => [c.outil_id, c]));
     } catch(e) {
