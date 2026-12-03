@@ -2656,6 +2656,7 @@
 ══════════════════════════════════════════════ -->
 <script src="/js/categories-articles.js"></script>
 <script src="/js/i18n.js"></script>
+<script src="/js/profil-robot.js"></script>
 <script>
   /* Nom de catégorie traduit pour l'AFFICHAGE uniquement (la valeur stockée reste le nom français). */
   window.catLabel = function (cat, langue) {
@@ -3912,6 +3913,7 @@
       // Accès réservé aux créateurs : soumission d'outil ou demande d'upgrade autorisée
       const demandesCompte = await getDemandesUpgradeEmail(currentUser.email).catch(() => []);
       const estCreateur = (userSoumissions || []).length > 0 || demandesCompte.length > 0;
+      if (typeof window.albexiaSetProfilAccess === 'function') window.albexiaSetProfilAccess(estCreateur);
       const reserve = document.getElementById('profil-reserve');
       if (reserve) reserve.style.display = estCreateur ? 'none' : '';
       document.querySelectorAll('.profile-section').forEach(sec => {
