@@ -450,7 +450,7 @@
     [hidden] { display: none !important; }
     .settings-email {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px 20px; word-break: break-all;
+      border-radius: 16px; padding: 18px 22px; word-break: break-all;
     }
     .settings-email small {
       display: block; color: var(--muted); font-size: .68rem;
@@ -483,7 +483,13 @@
     .settings-menu-item:last-child { border-bottom: none; }
     .settings-menu-item:hover { background: var(--surface2); }
     .settings-menu-item span:last-child { color: var(--muted); font-size: 1.1rem; }
-    .settings-subpage { max-width: 640px; display: flex; flex-direction: column; gap: 14px; }
+    .settings-subpage {
+      position: fixed; inset: 0; z-index: 400;
+      background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+      display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .settings-subpage > * { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
     .settings-back {
       align-self: flex-start; background: none; border: none; color: var(--muted);
       font-family: inherit; font-size: .85rem; cursor: pointer; padding: 4px 0;
@@ -501,6 +507,32 @@
       letter-spacing: .08em; text-transform: uppercase;
     }
     .settings-contact-link span:last-child { color: var(--accent); word-break: break-all; text-align: right; }
+    .settings-back svg { display: block; }
+    .sp-header { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+    .sp-title { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; }
+    .sp-spacer { width: 24px; }
+    .settings-profil { gap: 18px; }
+    .sp-avatar-block { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0 4px; }
+    .sp-avatar {
+      width: 96px; height: 96px; border-radius: 50%; background: #D97757; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.4rem; font-weight: 500; font-family: var(--sans);
+    }
+    .sp-pill {
+      background: transparent; border: 1px solid var(--border-strong); border-radius: 999px;
+      padding: 8px 18px; color: var(--text); font-family: inherit; font-size: .85rem; cursor: pointer;
+    }
+    .sp-group { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .sp-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .sp-row:last-child { border-bottom: none; }
+    .sp-row-bio { flex-direction: column; align-items: stretch; gap: 8px; }
+    .sp-label { flex: 0 0 120px; color: var(--muted); font-size: .875rem; }
+    .sp-row input, .sp-row textarea {
+      flex: 1; min-width: 0; background: transparent; border: none; color: var(--text);
+      font-family: inherit; font-size: .95rem; outline: none; padding: 0; resize: none;
+    }
+    .sp-count { font-size: .7rem; color: var(--muted); text-align: right; }
+    .sp-hint { color: var(--muted); font-size: .8rem; line-height: 1.5; padding: 0 4px; }
 
     .toggle {
       width: 42px; height: 24px;
@@ -2358,7 +2390,6 @@
         </div>
         <div class="settings-stack" id="settings-main">
           <div class="settings-email">
-            <small>Connecté en tant que</small>
             <span id="settings-email">—</span>
           </div>
 
@@ -2376,25 +2407,35 @@
           </nav>
         </div>
 
-        <!-- Sous-page : Profil -->
-        <div class="settings-subpage" id="reglage-profil" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
-          <div class="settings-card">
-            <div class="settings-card-title">Profil</div>
-            <div class="settings-row">
-              <div class="settings-row-name">Photo de profil</div>
-              <button class="btn-sm btn-outline" type="button" onclick="document.getElementById('avatar-file-input').click()">Changer</button>
+        <!-- Sous-page : Profil (inspiré de la page Profil de Claude) -->
+        <div class="settings-subpage settings-profil" id="reglage-profil" hidden>
+          <div class="sp-header">
+            <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
+            <span class="sp-title">Profil</span>
+            <span class="sp-spacer"></span>
+          </div>
+          <div class="sp-avatar-block">
+            <div class="sp-avatar" id="sp-avatar">D</div>
+            <button class="sp-pill" type="button" onclick="document.getElementById('avatar-file-input').click()">Modifier la photo</button>
+          </div>
+          <div class="sp-group">
+            <div class="sp-row">
+              <span class="sp-label">Nom affiché</span>
+              <input type="text" id="pref-name" placeholder="Ton prénom ou pseudo" data-i18n-placeholder="profil.displayNamePlaceholder" onblur="saveName().then(spSyncProfil)">
             </div>
-            <div class="settings-row">
-              <div class="settings-row-name">Nom d'affichage</div>
-              <input type="text" id="pref-name" placeholder="Ton prénom ou pseudo" onblur="saveName()">
+            <div class="sp-row sp-row-bio">
+              <span class="sp-label">Bio courte</span>
+              <textarea id="art-auteur-bio" rows="2" maxlength="160" data-char-limit="160" data-count-id="sp-bio-count" placeholder="Présentez-vous en quelques mots…" oninput="document.getElementById('sp-bio-count').textContent=this.value.length" onblur="spSaveBio()"></textarea>
+              <div class="sp-count"><span id="sp-bio-count">0</span> / 160</div>
             </div>
           </div>
+          <input type="hidden" id="art-auteur-nom">
+          <p class="sp-hint">Votre nom et votre bio apparaissent sur les articles que vous soumettez.</p>
         </div>
 
         <!-- Sous-page : Préférences -->
         <div class="settings-subpage" id="reglage-preferences" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
+          <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
           <div class="settings-card">
             <div class="settings-card-title">Préférences</div>
             <div class="settings-row">
@@ -2414,7 +2455,7 @@
 
         <!-- Sous-page : Notifications -->
         <div class="settings-subpage" id="reglage-notifications" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
+          <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
           <div class="settings-card">
             <div class="settings-card-title">Notifications</div>
             <div class="settings-row">
@@ -2434,20 +2475,20 @@
 
         <!-- Sous-page : Mon plan -->
         <div class="settings-subpage" id="reglage-plan" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
+          <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
           <div class="settings-card" id="settings-plan-card" style="display:none"></div>
           <div class="settings-card" id="settings-upgrade-card" style="display:none"></div>
         </div>
 
         <!-- Sous-page : Historique des paiements -->
         <div class="settings-subpage" id="reglage-historique" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
+          <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
           <div class="settings-card" id="settings-paiements-card" style="display:none"></div>
         </div>
 
         <!-- Sous-page : Compte -->
         <div class="settings-subpage" id="reglage-compte" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
+          <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
           <div class="settings-card">
             <div class="settings-card-title">Compte</div>
             <div class="settings-row">
@@ -2465,7 +2506,7 @@
 
         <!-- Sous-page : Contact -->
         <div class="settings-subpage" id="reglage-contact" hidden>
-          <button class="settings-back" type="button" onclick="fermerReglage()">‹ Paramètres</button>
+          <button class="settings-back" type="button" onclick="fermerReglage()" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
           <div class="settings-card">
             <div class="settings-card-title">Contact</div>
             <p class="settings-contact-intro">Une question, un besoin ou une idée de partenariat ? Choisissez l'adresse qui correspond à votre demande, nous vous répondrons dès que possible.</p>
@@ -2633,7 +2674,7 @@
 <!-- MODALE : Rédiger un article (libre, catégorie au choix) -->
 <div class="fullscreen-editor" id="editor-article">
   <div class="fe-topbar">
-    <button class="fe-back" onclick="closeArticleModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span data-i18n="profil.articleBack">Retour</span></button>
+    <button class="fe-back" onclick="closeArticleModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button>
     <div class="fe-topbar-title" id="article-titre-modal" data-i18n="profil.newArticleTitle">Nouvel article</div>
     <div class="fe-autosave" id="art-autosave-status"></div>
     <button type="button" id="art-undo-btn" class="fe-pm-btn" onclick="artUndo()" title="Annuler" data-i18n-title="profil.undoTitle" disabled><svg class="ic ic-undo" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-undo"/></svg></button>
@@ -2772,22 +2813,6 @@
         <button type="button" class="art-tags-add-btn" id="art-mot-cle-add-btn" onclick="artAjouterMotCle()" data-i18n="profil.addBtn">+ Ajouter</button>
       </div>
       <div id="art-mots-cles-container" class="art-tags-chips"></div>
-    </div>
-
-    <div class="fe-card">
-      <div class="fe-card-title" data-i18n="profil.authorLabel">Auteur</div>
-      <div class="fe-field-row">
-        <div class="form-group full">
-          <label class="form-label"><span data-i18n="profil.displayName">Nom affiché</span> <span class="fe-req">*</span></label>
-          <input type="text" id="art-auteur-nom" class="form-input" data-char-limit="60" data-count-id="art-auteur-nom-count" placeholder="Votre nom ou nom de créateur" data-i18n-placeholder="profil.authorNamePlaceholder" oninput="updateArtLimitCount(this);scheduleArtAutosave()">
-          <div class="soum-char-count"><span id="art-auteur-nom-count">0</span> / 60</div>
-        </div>
-        <div class="form-group full">
-          <label class="form-label" data-i18n="profil.shortBio">Bio courte</label>
-          <textarea id="art-auteur-bio" class="form-input" rows="2" data-char-limit="160" data-count-id="art-bio-count" placeholder="Présentez-vous en quelques mots…" data-i18n-placeholder="profil.authorBioPlaceholder" oninput="updateArtBioCount();scheduleArtAutosave()"></textarea>
-          <div class="soum-char-count"><span id="art-bio-count">0</span> / 160</div>
-        </div>
-      </div>
     </div>
 
     <div class="fe-notice">
@@ -5310,8 +5335,8 @@
         document.getElementById('art-titre').value = data.titre || (nomOutil || '');
         document.getElementById('art-categorie').value = (window.AlbexiaArticleCats && AlbexiaArticleCats.normaliser(data.categorie)) || '';
         document.getElementById('art-extrait').value = data.extrait || '';
-        document.getElementById('art-auteur-nom').value = data.auteurNom || (userProfile?.displayName || currentUser?.displayName || '');
-        document.getElementById('art-auteur-bio').value = data.auteurBio || (userProfile?.bio || '');
+        void 0;
+        void 0;
         _artBlocs = data.blocs || [];
         _artSources = data.sources || [];
         _artMotsCles = (data.motsCles || []).slice(0, ART_MOTS_CLES_MAX);
@@ -5323,8 +5348,8 @@
       document.getElementById('art-titre').value = nomOutil || '';
       document.getElementById('art-categorie').value = '';
       document.getElementById('art-extrait').value = '';
-      document.getElementById('art-auteur-nom').value = userProfile?.displayName || currentUser?.displayName || '';
-      document.getElementById('art-auteur-bio').value = userProfile?.bio || '';
+      void 0;
+      void 0;
       _artBlocs = [];
       _artSources = [];
       _artMotsCles = [];
@@ -5398,8 +5423,8 @@
     document.getElementById('art-titre').value = a.titre || '';
     document.getElementById('art-categorie').value = (window.AlbexiaArticleCats && AlbexiaArticleCats.normaliser(a.categorie)) || '';
     document.getElementById('art-extrait').value = a.extrait || '';
-    document.getElementById('art-auteur-nom').value = a.auteur_nom || (userProfile?.displayName || currentUser?.displayName || '');
-    document.getElementById('art-auteur-bio').value = a.auteur_bio || (userProfile?.bio || '');
+    void 0;
+    void 0;
     document.getElementById('art-banniere-url').value = a.banniere_url || '';
     _artBlocs = (a.contenu || []).map(firestoreBlocVersEditeur);
     _artSources = (a.sources || []).map(s => ({ id: 'src-' + Math.random().toString(36).slice(2, 8), texte: s.texte || '', url: s.url || '' }));
@@ -6776,6 +6801,9 @@
 
   function initPrefs(earnedBadges = []) {
     document.getElementById('pref-name').value = userProfile?.displayName || currentUser.displayName || '';
+    const bioInit = document.getElementById('art-auteur-bio');
+    if (bioInit) { bioInit.value = userProfile?.bio || ''; document.getElementById('sp-bio-count').textContent = bioInit.value.length; }
+    spSyncProfil();
     // La langue affichée par défaut suit celle déjà choisie sur le site
     // (localStorage partagé, via i18n.js) plutôt que uniquement la valeur
     // enregistrée sur le compte — évite un décalage si l'utilisateur a
@@ -6888,7 +6916,23 @@
     document.querySelectorAll('.settings-subpage').forEach(p => {
       p.hidden = p.id !== 'reglage-' + id;
     });
+    if (id === 'profil') spSyncProfil();
     window.scrollTo(0, 0);
+  };
+  window.spSyncProfil = function () {
+    const nom = (document.getElementById('pref-name')?.value || '').trim();
+    const hidden = document.getElementById('art-auteur-nom');
+    if (hidden) hidden.value = nom;
+    const av = document.getElementById('sp-avatar');
+    if (av) av.textContent = (nom || currentUser?.displayName || 'D').charAt(0).toUpperCase();
+  };
+  window.spSaveBio = async function () {
+    const bio = (document.getElementById('art-auteur-bio')?.value || '').trim();
+    try {
+      await updatePublicProfile(currentUser.uid, { bio });
+      if (!userProfile) userProfile = {};
+      userProfile.bio = bio;
+    } catch (e) { console.error('Bio non enregistrée :', e); }
   };
   window.fermerReglage = function () {
     document.querySelectorAll('.settings-subpage').forEach(p => { p.hidden = true; });
