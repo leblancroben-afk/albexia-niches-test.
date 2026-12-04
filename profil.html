@@ -1806,6 +1806,10 @@
       .fe-field-row { grid-template-columns: 1fr 1fr; }
     }
   
+
+    <!-- Statistiques des outils (30 jours) -->
+    <div class="settings-card" id="stats-card" style="display:none"></div>
+
     /* ── Carrousel de promotion (Tableau de suivi) — couleurs Albexia ── */
     .promo-carousel { margin-top: 16px; user-select: none; }
     .promo-viewport { overflow: hidden; border-radius: 14px; }
@@ -2942,7 +2946,7 @@
     getOutilsPublics as getOutilsPublics_,
     getUserAlerts, createAlert, deleteAlert, toggleAlertActive,
     listenNotifications, markNotificationRead, markAllNotificationsRead,
-    updateNotificationSetting
+    updateNotificationSetting, getStatsOutil,
   } from './js/firestore.js';
   import { getUserReviews, deleteUserReview } from './js/reviews.js';
 
@@ -4165,6 +4169,7 @@
       userSoumissions = await getUserSoumissions(currentUser.uid);
       renderPlanParametres();
       majPromoUpgrade();
+      renderStatistiques();
       initCarrouselPromos();
       renderHistoriquePaiements();
       renderUpgradeOutil();
@@ -4687,6 +4692,52 @@
     root.addEventListener('pointerleave', () => { timer = setInterval(suivant, 6000); });
     aller(index, false);
     majIndicateurs();
+  }
+
+  async function renderStatistiques() {
+    const card = document.getElementById('stats-card');
+    if (!card) return;
+    const outils = [...new Map((userSoumissions || []).filter(s => s.outil_id)
+      .map(s => [String(s.outil_id), s])).values()];
+    if (!outils.length) { card.style.display = 'none'; card.innerHTML = ''; return; }
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const L = ({
+      fr: { titre: 'Statistiques (30 jours)', vues: 'Chargements de fiche', clics: 'Clics vers le site', ctr: 'Taux de clic', sources: 'Sources des clics', aucune: 'Aucune donnée',
+            note: 'Un chargement correspond à une ouverture de fiche. Aucune donnée personnelle n\u2019est collectée.' },
+      en: { titre: 'Statistics (30 days)', vues: 'Page loads', clics: 'Clicks to site', ctr: 'Click rate', sources: 'Click sources', aucune: 'No data',
+            note: 'A page load is one opening of the listing. No personal data is collected.' },
+      es: { titre: 'Estadísticas (30 días)', vues: 'Cargas de ficha', clics: 'Clics al sitio', ctr: 'Tasa de clic', sources: 'Fuentes de clics', aucune: 'Sin datos',
+            note: 'Una carga es una apertura de la ficha. No se recoge ningún dato personal.' },
+    })[langue] || null;
+    if (!L) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    card.style.display = '';
+    let html = `<div class="settings-card-title">${esc(L.titre)}</div><p class="fe-hint">${esc(L.note)}</p>`;
+    for (const s of outils) {
+      const jours = await getStatsOutil(s.outil_id, 30).catch(() => []);
+      const vues = jours.reduce((a, j) => a + (j.vues || 0), 0);
+      const clics = jours.reduce((a, j) => a + (j.clics || 0), 0);
+      const ctr = vues ? ((clics / vues) * 100).toFixed(1) + ' %' : '—';
+      const sources = {};
+      for (const j of jours) for (const k of Object.keys(j)) {
+        if (k.startsWith('src_')) sources[k.slice(4)] = (sources[k.slice(4)] || 0) + (j[k] || 0);
+      }
+      const max = Math.max(1, ...jours.map(j => j.vues || 0));
+      const barres = jours.slice(-14).map(j =>
+        `<div title="${esc(j.jour)} : ${j.vues || 0}" style="flex:1;background:#E8447C;opacity:.85;height:${Math.round(((j.vues || 0) / max) * 100)}%;min-height:2px;border-radius:2px"></div>`
+      ).join('');
+      const src = Object.entries(sources).map(([k, v]) => `${esc(k)} ${v}`).join(' · ') || '—';
+      html += `<div class="settings-row" style="display:block">
+        <strong>${esc(s.nom_outil)}</strong>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">
+          <span>${esc(L.vues)} : <b>${vues}</b></span><span>${esc(L.clics)} : <b>${clics}</b></span><span>${esc(L.ctr)} : <b>${ctr}</b></span>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:60px">${barres || `<span class="fe-hint">${esc(L.aucune)}</span>`}</div>
+        <div class="fe-hint" style="margin-top:6px">${esc(L.sources)} : ${src}</div>
+      </div>`;
+    }
+    card.innerHTML = html;
   }
 
   function renderSoumissions() {
