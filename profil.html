@@ -1717,6 +1717,38 @@
     @media (min-width: 600px) {
       .fe-field-row { grid-template-columns: 1fr 1fr; }
     }
+  
+    /* ── Carrousel de promotion (Tableau de suivi) — couleurs Albexia ── */
+    .promo-carousel { margin-top: 16px; user-select: none; }
+    .promo-viewport { overflow: hidden; border-radius: 14px; }
+    .promo-track { display: flex; }
+    .promo-slide { flex: 0 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 22px 24px; min-height: 170px; color: #fff;
+      background: linear-gradient(135deg, #191712 0%, #B02A5C 60%, #E8447C 100%); }
+    .promo-texte { max-width: 60%; }
+    .promo-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+      background: rgba(255,255,255,.14); padding: 3px 10px; border-radius: 99px; }
+    .promo-texte h3 { font-family: var(--serif, Georgia, serif); font-size: 20px; margin: 10px 0 6px; color: #fff; }
+    .promo-texte p { font-size: 13px; line-height: 1.5; margin: 0 0 12px; color: rgba(255,255,255,.9); }
+    .promo-btn { display: inline-block; background: #fff; color: #191712; font-weight: 700; font-size: 13px;
+      padding: 9px 16px; border-radius: 8px; text-decoration: none; border: none; cursor: pointer; }
+    .promo-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .promo-prix { text-align: right; min-width: 110px; }
+    .promo-prix span { display: block; font-size: 12px; opacity: .85; }
+    .promo-prix strong { display: block; font-size: 40px; line-height: 1; font-family: var(--serif, Georgia, serif); }
+    .promo-prix small { font-size: 11px; opacity: .8; }
+    .promo-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+    .promo-nav button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #DAD5C7; background: #fff;
+      color: #191712; font-size: 18px; cursor: pointer; }
+    .promo-compteur { font-size: 12px; color: #716C5D; min-width: 36px; text-align: center; }
+    .promo-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+    .promo-dot { width: 7px; height: 7px; border-radius: 50%; background: #B7B0A0; }
+    .promo-dot.on { background: #E8447C; }
+    @media (max-width: 600px) {
+      .promo-slide { flex-direction: column; align-items: flex-start; }
+      .promo-texte { max-width: 100%; }
+      .promo-prix { text-align: left; }
+    }
   </style>
   <style id="robot-empty-styles">
     /* ══════════════════════════════════════════════════════════
@@ -2245,6 +2277,44 @@
         </div>
 
         <div class="mc-section">
+        </div>
+
+        <!-- Carrousel de promotion : upgrade et informations du compte -->
+        <div class="promo-carousel" id="promo-carousel">
+          <div class="promo-viewport"><div class="promo-track">
+            <div class="promo-slide">
+              <div class="promo-texte">
+                <span class="promo-tag" data-i18n-promo="up-tag">Upgrade</span>
+                <h3 data-i18n-promo="up-titre">Passez à Featured</h3>
+                <p data-i18n-promo="up-texte">Plus de visibilité pour votre outil. Vous payez seulement la différence avec Starter.</p>
+                <div id="promo-upgrade-action"></div>
+              </div>
+              <div class="promo-prix"><span data-i18n-promo="up-prix-label">Différence</span><strong>20 $</strong><small data-i18n-promo="up-prix-note">Starter → Featured</small></div>
+            </div>
+            <div class="promo-slide">
+              <div class="promo-texte">
+                <span class="promo-tag" data-i18n-promo="ch-tag">Votre formule</span>
+                <h3 data-i18n-promo="ch-titre">Changer de formule</h3>
+                <p data-i18n-promo="ch-texte">Pour une autre formule ou une question sur votre plan, écrivez-nous.</p>
+                <a class="promo-btn" href="mailto:contact@albexia.com?subject=Changement%20de%20plan" data-i18n-promo="ch-cta">Nous écrire</a>
+              </div>
+              <div class="promo-prix"><span data-i18n-promo="ch-prix-label">À partir de</span><strong>39 $</strong><small data-i18n-promo="ch-prix-note">Starter · 6 mois</small></div>
+            </div>
+            <div class="promo-slide">
+              <div class="promo-texte">
+                <span class="promo-tag" data-i18n-promo="re-tag">Reçus</span>
+                <h3 data-i18n-promo="re-titre">Vos reçus, à tout moment</h3>
+                <p data-i18n-promo="re-texte">Chaque paiement est numéroté et disponible dans l'historique, avec son reçu imprimable.</p>
+              </div>
+              <div class="promo-prix"><span data-i18n-promo="re-prix-label">Albexia</span><strong>ALB</strong><small data-i18n-promo="re-prix-note">Numérotation annuelle</small></div>
+            </div>
+          </div></div>
+          <div class="promo-nav">
+            <button type="button" data-dir="prev" aria-label="Précédent">‹</button>
+            <span class="promo-compteur"></span>
+            <button type="button" data-dir="next" aria-label="Suivant">›</button>
+          </div>
+          <div class="promo-dots"><span class="promo-dot"></span><span class="promo-dot"></span><span class="promo-dot"></span></div>
         </div>
       </div>
 
@@ -4001,6 +4071,8 @@
     try {
       userSoumissions = await getUserSoumissions(currentUser.uid);
       renderPlanParametres();
+      majPromoUpgrade();
+      initCarrouselPromos();
       renderHistoriquePaiements();
       renderUpgradeOutil();
       // Accès réservé aux créateurs : soumission d'outil ou demande d'upgrade autorisée
@@ -4420,6 +4492,95 @@
       <p style="margin-top:32px"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button></p>
     </body></html>`);
     w.document.close();
+  }
+
+
+  // ══════════════════════════════════════
+  // CARROUSEL DE PROMOTION (Tableau de suivi) — boucle infinie, glissement, points
+  // ══════════════════════════════════════
+  const PROMO_TEXTES = {
+    fr: { 'up-tag': 'Upgrade', 'up-titre': 'Passez à Featured', 'up-texte': 'Plus de visibilité pour votre outil. Vous payez seulement la différence avec Starter.', 'up-prix-label': 'Différence', 'up-prix-note': 'Starter → Featured', 'up-payer': 'Passer à Featured', 'up-indispo': 'Disponible pour les outils Starter actifs.',
+          'ch-tag': 'Votre formule', 'ch-titre': 'Changer de formule', 'ch-texte': 'Pour une autre formule ou une question sur votre plan, écrivez-nous.', 'ch-cta': 'Nous écrire', 'ch-prix-label': 'À partir de', 'ch-prix-note': 'Starter · 6 mois',
+          're-tag': 'Reçus', 're-titre': 'Vos reçus, à tout moment', 're-texte': "Chaque paiement est numéroté et disponible dans l'historique, avec son reçu imprimable.", 're-prix-label': 'Albexia', 're-prix-note': 'Numérotation annuelle' },
+    en: { 'up-tag': 'Upgrade', 'up-titre': 'Upgrade to Featured', 'up-texte': 'More visibility for your tool. You only pay the difference with Starter.', 'up-prix-label': 'Difference', 'up-prix-note': 'Starter → Featured', 'up-payer': 'Upgrade to Featured', 'up-indispo': 'Available for active Starter tools.',
+          'ch-tag': 'Your plan', 'ch-titre': 'Change plan', 'ch-texte': 'For another plan or a question about yours, write to us.', 'ch-cta': 'Contact us', 'ch-prix-label': 'From', 'ch-prix-note': 'Starter · 6 months',
+          're-tag': 'Receipts', 're-titre': 'Your receipts, anytime', 're-texte': 'Every payment is numbered and available in your history, with a printable receipt.', 're-prix-label': 'Albexia', 're-prix-note': 'Annual numbering' },
+    es: { 'up-tag': 'Mejora', 'up-titre': 'Pasa a Featured', 'up-texte': 'Más visibilidad para tu herramienta. Pagas solo la diferencia con Starter.', 'up-prix-label': 'Diferencia', 'up-prix-note': 'Starter → Featured', 'up-payer': 'Pasar a Featured', 'up-indispo': 'Disponible para herramientas Starter activas.',
+          'ch-tag': 'Tu plan', 'ch-titre': 'Cambiar de plan', 'ch-texte': 'Para otro plan o una duda sobre el tuyo, escríbenos.', 'ch-cta': 'Escribirnos', 'ch-prix-label': 'Desde', 'ch-prix-note': 'Starter · 6 meses',
+          're-tag': 'Recibos', 're-titre': 'Tus recibos, siempre', 're-texte': 'Cada pago está numerado y disponible en el historial, con su recibo imprimible.', 're-prix-label': 'Albexia', 're-prix-note': 'Numeración anual' },
+  };
+
+  function appliquerTextesPromo() {
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const T = PROMO_TEXTES[langue] || PROMO_TEXTES.fr;
+    document.querySelectorAll('#promo-carousel [data-i18n-promo]').forEach(el => {
+      const cle = el.dataset.i18nPromo;
+      if (T[cle]) el.textContent = T[cle];
+    });
+    return T;
+  }
+
+  // Bouton « Passer à Featured » seulement si une formule Starter active existe
+  function majPromoUpgrade() {
+    const zone = document.getElementById('promo-upgrade-action');
+    if (!zone) return;
+    const T = appliquerTextesPromo();
+    const maintenant = new Date();
+    const starter = (userSoumissions || []).find(s =>
+      s.tier_demande === 'starter' && s.payment_status === 'paye' && s.outil_id &&
+      s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
+    if (starter) {
+      zone.innerHTML = `<button type="button" class="promo-btn" id="promo-upgrade-btn">${T['up-payer']}</button>`;
+      document.getElementById('promo-upgrade-btn').addEventListener('click', e =>
+        lancerUpgradeFeatured(starter.outil_id, e.currentTarget));
+    } else {
+      zone.innerHTML = `<p style="font-size:12px;margin:0;opacity:.85">${T['up-indispo']}</p>`;
+    }
+  }
+
+  function initCarrouselPromos() {
+    const root = document.getElementById('promo-carousel');
+    if (!root || root.dataset.init) return;
+    root.dataset.init = '1';
+    const track = root.querySelector('.promo-track');
+    const slides = [...track.children];
+    const n = slides.length;
+    // Clones aux extrémités : défilement infini
+    track.prepend(slides[n - 1].cloneNode(true));
+    track.append(slides[0].cloneNode(true));
+    let index = 1;
+    const aller = (i, anim = true) => {
+      track.style.transition = anim ? 'transform .5s ease' : 'none';
+      track.style.transform = `translateX(-${i * 100}%)`;
+    };
+    const majIndicateurs = () => {
+      const r = ((index - 1) % n + n) % n;
+      root.querySelectorAll('.promo-dot').forEach((d, k) => d.classList.toggle('on', k === r));
+      root.querySelector('.promo-compteur').textContent = `${r + 1}/${n}`;
+    };
+    track.addEventListener('transitionend', () => {
+      if (index === n + 1) { index = 1; aller(index, false); }
+      if (index === 0) { index = n; aller(index, false); }
+      majIndicateurs();
+    });
+    const suivant = () => { index++; aller(index); majIndicateurs(); };
+    const precedent = () => { index--; aller(index); majIndicateurs(); };
+    root.querySelector('[data-dir="next"]').addEventListener('click', suivant);
+    root.querySelector('[data-dir="prev"]').addEventListener('click', precedent);
+    // Glissement tactile et souris
+    let x0 = null;
+    root.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    root.addEventListener('pointerup', e => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0; x0 = null;
+      if (dx < -40) suivant(); else if (dx > 40) precedent();
+    });
+    // Défilement automatique, en pause au survol
+    let timer = setInterval(suivant, 6000);
+    root.addEventListener('pointerenter', () => clearInterval(timer));
+    root.addEventListener('pointerleave', () => { timer = setInterval(suivant, 6000); });
+    aller(index, false);
+    majIndicateurs();
   }
 
   function renderSoumissions() {
