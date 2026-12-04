@@ -1133,3 +1133,13 @@ export async function getDemandesUpgradeEmail(email) {
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
+
+/** Statistiques d'un outil sur les derniers jours (une entrée par jour). */
+export async function getStatsOutil(outilId, jours = 30) {
+  const snap = await getDocs(collection(db, 'stats_outils', String(outilId), 'jours'));
+  const limite = new Date(Date.now() - jours * 86400000).toISOString().slice(0, 10);
+  return snap.docs
+    .map(d => ({ jour: d.id, ...d.data() }))
+    .filter(x => x.jour >= limite)
+    .sort((a, b) => a.jour.localeCompare(b.jour));
+}

@@ -2375,3 +2375,4 @@ window.toggleToolLike = async function (event, btn, retour = false) {
     });
   } catch (e) { /* firebase indisponible : likes en lecture seule */ }
 })();
+
