@@ -2458,6 +2458,514 @@
   const LOCALE_MAP = { fr: 'fr-FR', en: 'en-US', es: 'es-ES' };
 
 
+  // ─── STATE ────────────────────────────────────
+  let currentUser    = null;
+  let userProfile    = null;
+  let collections    = [];
+  let savedVideos    = [];
+  let renameTargetId = null;
+  let toastTimer     = null;
+
+  // ══ QUIZ ══════════════════════════════════════
+  // Questions traduites FR/EN/ES — mêmes ids/values que la version du quiz
+  // sur index.html (js/app.js → QUIZ_QUESTIONS_I18N) afin de rester
+  // cohérent si les deux implémentations doivent un jour être fusionnées.
+
+  const QUIZ_QUESTIONS_I18N = {
+    fr: [
+      {
+        id: 'metier',
+        question: 'Tu es plutôt…',
+        options: [
+          { label: '<svg class="ic ic-pen-tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pen-tool"/></svg> Rédacteur / Copywriter',   value: 'redacteur'    },
+          { label: '<svg class="ic ic-palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-palette"/></svg> Designer / Créatif',        value: 'designer'     },
+          { label: '<svg class="ic ic-monitor" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-monitor"/></svg> Développeur',               value: 'developpeur'  },
+          { label: '<svg class="ic ic-rocket" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg> Entrepreneur / Freelance',  value: 'entrepreneur' },
+          { label: '<svg class="ic ic-graduation" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-graduation"/></svg> Étudiant',                  value: 'etudiant'     },
+          { label: '<svg class="ic ic-user" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-user"/></svg> Autre',                     value: 'autre'        },
+        ]
+      },
+      {
+        id: 'objectif',
+        question: "Ton objectif principal avec l'IA…",
+        options: [
+          { label: '<svg class="ic ic-zap" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-zap"/></svg> Gagner du temps',           value: 'temps'     },
+          { label: '<svg class="ic ic-pencil" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pencil"/></svg> Créer du contenu',          value: 'contenu'   },
+          { label: '<svg class="ic ic-book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-book"/></svg> Apprendre',                 value: 'apprendre' },
+          { label: '<svg class="ic ic-dollar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-dollar"/></svg> Générer des revenus',       value: 'revenus'   },
+          { label: '<svg class="ic ic-list" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-list"/></svg> M\'organiser', value: 'organiser' },
+        ]
+      },
+      {
+        id: 'budget',
+        question: 'Ton budget mensuel pour un outil IA…',
+        options: [
+          { label: '<svg class="ic ic-gift" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gift"/></svg> Gratuit uniquement',        value: 'free'     },
+          { label: '<svg class="ic ic-card" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-card"/></svg> Moins de 20$/mois',         value: 'freemium' },
+          { label: '<svg class="ic ic-gem" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gem"/></svg> Plus de 20$/mois',          value: 'paid'     },
+        ]
+      },
+      {
+        id: 'connexion',
+        question: 'Ta connexion internet est…',
+        options: [
+          { label: '<svg class="ic ic-rocket" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg> Rapide et stable',          value: 'rapide'  },
+          { label: '<svg class="ic ic-wifi" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-wifi"/></svg> Correcte',                  value: 'moyenne' },
+          { label: '<svg class="ic ic-trend-down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trend-down"/></svg> Lente ou instable',         value: 'lente'   },
+        ]
+      },
+      {
+        id: 'niveau',
+        question: 'Ton niveau avec les outils IA…',
+        options: [
+          { label: '<svg class="ic ic-sprout" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-sprout"/></svg> Débutant complet',          value: 'debutant'      },
+          { label: '<svg class="ic ic-leaf" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-leaf"/></svg> Quelques expériences',      value: 'intermediaire' },
+          { label: '<svg class="ic ic-tree" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-tree"/></svg> Utilisateur régulier',      value: 'avance'        },
+        ]
+      }
+    ],
+    en: [
+      {
+        id: 'metier',
+        question: 'You are more of a…',
+        options: [
+          { label: '<svg class="ic ic-pen-tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pen-tool"/></svg> Writer / Copywriter',       value: 'redacteur'    },
+          { label: '<svg class="ic ic-palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-palette"/></svg> Designer / Creative',        value: 'designer'     },
+          { label: '<svg class="ic ic-monitor" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-monitor"/></svg> Developer',                  value: 'developpeur'  },
+          { label: '<svg class="ic ic-rocket" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg> Entrepreneur / Freelancer',  value: 'entrepreneur' },
+          { label: '<svg class="ic ic-graduation" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-graduation"/></svg> Student',                    value: 'etudiant'     },
+          { label: '<svg class="ic ic-user" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-user"/></svg> Other',                      value: 'autre'        },
+        ]
+      },
+      {
+        id: 'objectif',
+        question: 'Your main goal with AI…',
+        options: [
+          { label: '<svg class="ic ic-zap" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-zap"/></svg> Save time',                  value: 'temps'     },
+          { label: '<svg class="ic ic-pencil" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pencil"/></svg> Create content',             value: 'contenu'   },
+          { label: '<svg class="ic ic-book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-book"/></svg> Learn',                      value: 'apprendre' },
+          { label: '<svg class="ic ic-dollar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-dollar"/></svg> Generate income',            value: 'revenus'   },
+          { label: '<svg class="ic ic-list" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-list"/></svg> Get organized',              value: 'organiser' },
+        ]
+      },
+      {
+        id: 'budget',
+        question: 'Your monthly budget for an AI tool…',
+        options: [
+          { label: '<svg class="ic ic-gift" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gift"/></svg> Free only',                  value: 'free'     },
+          { label: '<svg class="ic ic-card" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-card"/></svg> Under $20/month',            value: 'freemium' },
+          { label: '<svg class="ic ic-gem" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gem"/></svg> Over $20/month',             value: 'paid'     },
+        ]
+      },
+      {
+        id: 'connexion',
+        question: 'Your internet connection is…',
+        options: [
+          { label: '<svg class="ic ic-rocket" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg> Fast and stable',            value: 'rapide'  },
+          { label: '<svg class="ic ic-wifi" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-wifi"/></svg> Decent',                     value: 'moyenne' },
+          { label: '<svg class="ic ic-trend-down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trend-down"/></svg> Slow or unstable',           value: 'lente'   },
+        ]
+      },
+      {
+        id: 'niveau',
+        question: 'Your level with AI tools…',
+        options: [
+          { label: '<svg class="ic ic-sprout" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-sprout"/></svg> Complete beginner',          value: 'debutant'      },
+          { label: '<svg class="ic ic-leaf" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-leaf"/></svg> Some experience',            value: 'intermediaire' },
+          { label: '<svg class="ic ic-tree" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-tree"/></svg> Regular user',               value: 'avance'        },
+        ]
+      }
+    ],
+    es: [
+      {
+        id: 'metier',
+        question: 'Eres más bien…',
+        options: [
+          { label: '<svg class="ic ic-pen-tool" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pen-tool"/></svg> Redactor / Copywriter',      value: 'redacteur'    },
+          { label: '<svg class="ic ic-palette" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-palette"/></svg> Diseñador / Creativo',        value: 'designer'     },
+          { label: '<svg class="ic ic-monitor" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-monitor"/></svg> Desarrollador',               value: 'developpeur'  },
+          { label: '<svg class="ic ic-rocket" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg> Emprendedor / Freelance',     value: 'entrepreneur' },
+          { label: '<svg class="ic ic-graduation" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-graduation"/></svg> Estudiante',                  value: 'etudiant'     },
+          { label: '<svg class="ic ic-user" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-user"/></svg> Otro',                        value: 'autre'        },
+        ]
+      },
+      {
+        id: 'objectif',
+        question: 'Tu objetivo principal con la IA…',
+        options: [
+          { label: '<svg class="ic ic-zap" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-zap"/></svg> Ahorrar tiempo',              value: 'temps'     },
+          { label: '<svg class="ic ic-pencil" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pencil"/></svg> Crear contenido',             value: 'contenu'   },
+          { label: '<svg class="ic ic-book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-book"/></svg> Aprender',                    value: 'apprendre' },
+          { label: '<svg class="ic ic-dollar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-dollar"/></svg> Generar ingresos',            value: 'revenus'   },
+          { label: '<svg class="ic ic-list" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-list"/></svg> Organizarme',                 value: 'organiser' },
+        ]
+      },
+      {
+        id: 'budget',
+        question: 'Tu presupuesto mensual para una herramienta IA…',
+        options: [
+          { label: '<svg class="ic ic-gift" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gift"/></svg> Solo gratis',                 value: 'free'     },
+          { label: '<svg class="ic ic-card" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-card"/></svg> Menos de 20$/mes',            value: 'freemium' },
+          { label: '<svg class="ic ic-gem" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-gem"/></svg> Más de 20$/mes',              value: 'paid'     },
+        ]
+      },
+      {
+        id: 'connexion',
+        question: 'Tu conexión a internet es…',
+        options: [
+          { label: '<svg class="ic ic-rocket" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg> Rápida y estable',            value: 'rapide'  },
+          { label: '<svg class="ic ic-wifi" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-wifi"/></svg> Correcta',                    value: 'moyenne' },
+          { label: '<svg class="ic ic-trend-down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trend-down"/></svg> Lenta o inestable',           value: 'lente'   },
+        ]
+      },
+      {
+        id: 'niveau',
+        question: 'Tu nivel con las herramientas IA…',
+        options: [
+          { label: '<svg class="ic ic-sprout" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-sprout"/></svg> Principiante total',          value: 'debutant'      },
+          { label: '<svg class="ic ic-leaf" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-leaf"/></svg> Algo de experiencia',         value: 'intermediaire' },
+          { label: '<svg class="ic ic-tree" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-tree"/></svg> Usuario habitual',            value: 'avance'        },
+        ]
+      }
+    ],
+  };
+
+
+  
+  // ─── TOAST ────────────────────────────────────
+  window.showToast = function(msg) {
+    const el = document.getElementById('toast');
+    el.innerHTML = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  };
+
+  // ─── SIDEBAR TOGGLE ───────────────────────────
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const btn     = document.getElementById('sidebar-toggle');
+    const collapsed = sidebar.classList.toggle('collapsed');
+    btn.textContent = collapsed ? '›' : '‹';
+    localStorage.setItem('albexia_sidebar_collapsed', collapsed ? '1' : '0');
+  }
+  window.toggleSidebar = toggleSidebar;
+
+  // Restaurer l'état sidebar au chargement
+  (function() {
+    const saved = localStorage.getItem('albexia_sidebar_collapsed');
+    if (saved === '1') {
+      const sidebar = document.getElementById('sidebar');
+      const btn     = document.getElementById('sidebar-toggle');
+      if (sidebar) { sidebar.classList.add('collapsed'); }
+      if (btn)     { btn.textContent = '›'; }
+    }
+  })();
+
+  // ─── SECTION SWITCHER ─────────────────────────
+  window.switchSection = function(sectionId) {
+    // Sections
+    document.querySelectorAll('.profile-section').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById('section-' + sectionId);
+    if (target) target.classList.add('active');
+
+    // Sidebar items
+    document.querySelectorAll('.sidebar-item[data-section]').forEach(item => {
+      item.classList.toggle('active', item.dataset.section === sectionId);
+    });
+
+    // Mobile tabs
+    document.querySelectorAll('.mobile-tab[data-section]').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.section === sectionId);
+    });
+  };
+
+  // ─── AUTH TABS ────────────────────────────────
+  window.switchAuthTab = function(tab) {
+    document.querySelectorAll('.auth-tab').forEach((t, i) =>
+      t.classList.toggle('active', (i === 0) === (tab === 'login'))
+    );
+    document.getElementById('form-login').style.display    = tab === 'login'    ? 'flex' : 'none';
+    document.getElementById('form-register').style.display = tab === 'register' ? 'flex' : 'none';
+  };
+
+  // ─── LOGIN EMAIL ──────────────────────────────
+  window.handleLogin = async function() {
+    const btn   = document.getElementById('btn-login');
+    const email = document.getElementById('login-email').value.trim();
+    const pass  = document.getElementById('login-password').value;
+    const errEl = document.getElementById('login-error');
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    errEl.style.display = 'none';
+    btn.disabled = true; btn.textContent = '…';
+    const res = await loginWithEmail(email, pass);
+    if (!res.ok) {
+      errEl.textContent = res.error;
+      errEl.style.display = 'block';
+    }
+    btn.disabled = false; btn.textContent = t('profil.loginBtn', langue);
+  };
+
+  // ─── REGISTER EMAIL ───────────────────────────
+  window.handleRegister = async function() {
+    const btn   = document.getElementById('btn-register');
+    const name  = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const pass  = document.getElementById('reg-password').value;
+    const errEl = document.getElementById('reg-error');
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    errEl.style.display = 'none';
+    if (!name) { errEl.textContent = t('profil.errNameRequired', langue); errEl.style.display = 'block'; return; }
+    btn.disabled = true; btn.textContent = '…';
+    const res = await registerWithEmail(name, email, pass);
+    if (!res.ok) {
+      errEl.textContent = res.error;
+      errEl.style.display = 'block';
+    }
+    btn.disabled = false; btn.textContent = t('profil.registerBtn', langue);
+  };
+
+  // ─── LOGIN GOOGLE ─────────────────────────────
+  window.handleGoogleLogin = async function() {
+    const res = await loginWithGoogle();
+    if (!res.ok) showToast('<svg class="ic ic-warn" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-warn"/></svg> ' + res.error);
+  };
+
+  // ─── LOGOUT ───────────────────────────────────
+  window.handleLogout = async function() {
+    await logout();
+    showToast(t('profil.toastByeBye', window.detecterLangue ? window.detecterLangue() : 'fr'));
+  };
+
+  // ─── AUTH STATE OBSERVER ──────────────────────
+  watchAuthState(async (user) => {
+    currentUser = user;
+
+    // Masquer le loader dans tous les cas dès que Firebase répond
+    const loader = document.getElementById('auth-loader');
+    if (loader) loader.style.display = 'none';
+
+    if (user) {
+      document.getElementById('auth-wall').style.display    = 'none';
+      document.getElementById('profile-page').style.display = 'block';
+      try {
+        userProfile = await getUserProfile(user.uid);
+      } catch (err) {
+        console.error('Erreur getUserProfile:', err);
+      }
+
+      // Sync auto de la photo Google → Firestore, pour qu'elle soit
+      // visible sur le profil public (profil-public.html ne peut lire
+      // que le champ Firestore, pas l'objet Auth de l'utilisateur).
+      if (!userProfile?.photoURL && user.photoURL) {
+        try {
+          await updatePhotoURL(user.uid, user.photoURL);
+          if (!userProfile) userProfile = {};
+          userProfile.photoURL = user.photoURL;
+        } catch (err) {
+          console.error('Sync photo Google → Firestore échouée', err);
+        }
+      }
+
+      try {
+        renderHero();
+      } catch (err) {
+        console.error('Erreur renderHero:', err);
+      }
+      // Chaque section est chargée indépendamment (try/catch séparés) pour
+      // qu'une erreur sur l'une (ex: quiz history) ne bloque pas l'affichage
+      // des autres sections (ex: collections) — voir bug résolu où une
+      // erreur non catchée dans renderCollections() gelait tout l'écran
+      // sur "Chargement..." sans jamais afficher les sections suivantes.
+      try { startNotifListener(); } catch (err) { console.error('Erreur startNotifListener:', err); }
+      try { await loadSoumissions(); } catch (err) { console.error('Erreur loadSoumissions:', err); }
+    } else {
+      // Pas connecté → montrer le formulaire de connexion
+      document.getElementById('auth-wall').style.display    = 'flex';
+      document.getElementById('profile-page').style.display = 'none';
+    }
+  });
+
+  // ─── RENDER HERO ──────────────────────────────
+  function renderHero() {
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const name  = userProfile?.displayName || currentUser.displayName || t('profil.defaultUserName', langue);
+    const email = currentUser.email || '';
+    const photo = userProfile?.photoURL || currentUser.photoURL || null;
+    const since = userProfile?.createdAt
+      ? new Date(userProfile.createdAt).toLocaleDateString(LOCALE_MAP[langue] || 'fr-FR', { month: 'long', year: 'numeric' })
+      : '—';
+
+    document.getElementById('user-name').textContent  = name;
+    document.getElementById('user-email').textContent = email;
+    const setEmail = document.getElementById('settings-email');
+    if (setEmail) setEmail.textContent = email;
+
+    // Lien profil public dynamique
+    const pubLink = document.getElementById('see-public-link');
+    if (pubLink && currentUser) {
+      const base = location.origin + location.pathname.replace('profil.html', 'profil-public.html');
+      pubLink.href = base + '?id=' + currentUser.uid;
+    }
+    const sinceEl = document.getElementById('user-since');
+    if (sinceEl) sinceEl.textContent = since;
+
+    refreshAvatar(photo, name);
+  }
+
+  // ─── REFRESH AVATAR ───────────────────────────
+  function refreshAvatar(photoURL, name) {
+    const avatarEl = document.getElementById('user-avatar');
+    if (!avatarEl) return;
+    const initial = (name || '?').charAt(0).toUpperCase();
+    if (photoURL) {
+      avatarEl.innerHTML = `<img src="${photoURL}" alt="${name}" onerror="this.textContent='${initial}';this.innerHTML='${initial}'">`;
+    } else {
+      avatarEl.textContent = initial;
+    }
+  }
+
+  // ─── UPLOAD PHOTO PROFIL ──────────────────────
+  window.handleAvatarUpload = async function(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Vérifications basiques
+    if (!file.type.startsWith('image/')) { showToast(t('profil.toastImageRequired', window.detecterLangue ? window.detecterLangue() : 'fr')); return; }
+    if (file.size > 2 * 1024 * 1024) { showToast(t('profil.toastImageTooLarge', window.detecterLangue ? window.detecterLangue() : 'fr')); return; }
+
+    showToast(t('profil.toastPhotoUpdating', window.detecterLangue ? window.detecterLangue() : 'fr'));
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const base64 = e.target.result;
+      try {
+        await updatePhotoURL(currentUser.uid, base64);
+        if (!userProfile) userProfile = {};
+        userProfile.photoURL = base64;
+        const name = userProfile?.displayName || currentUser.displayName || 'Utilisateur';
+        refreshAvatar(base64, name);
+        showToast(t('profil.toastPhotoUpdated', window.detecterLangue ? window.detecterLangue() : 'fr'));
+      } catch (err) {
+        showToast(t('profil.toastPhotoError', window.detecterLangue ? window.detecterLangue() : 'fr'));
+        console.error(err);
+      }
+    };
+    reader.readAsDataURL(file);
+
+    // Reset l'input pour permettre de re-sélectionner le même fichier
+    event.target.value = '';
+  };
+
+
+  // ══════════════════════════════════════════════
+  // COLLECTIONS
+  // ══════════════════════════════════════════════
+
+  async function loadCollections() {
+    collections = await getCollections(currentUser.uid);
+    renderCollections();
+  }
+
+  function renderCollections() {
+    const container = document.getElementById('collections-container');
+    document.getElementById('col-count').textContent = collections.length;
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+
+    if (collections.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icon"><svg class="ic ic-folder" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-folder"/></svg></div>
+          <p>${t('profil.noCollectionsYet', langue)}</p>
+          <button class="btn-primary btn-sm" onclick="openNewColModal()">+ ${t('profil.createCollection', langue)}</button>
+        </div>`;
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'collections-grid';
+    grid.innerHTML = collections.map(col => {
+      const tools = col.tools || [];
+      // Afficher TOUS les outils avec icône + nom
+      const toolItems = tools.map(tool => {
+        const ico = tool.favicon
+          ? `<img src="${tool.favicon}" alt="${tool.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : '';
+        const emoji = `<span style="display:${tool.favicon ? 'none' : 'flex'};align-items:center;justify-content:center;width:100%;height:100%">${tool.emoji || '<svg class="ic ic-robot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-robot"/></svg>'}</span>`;
+        const url   = tool.page ? tool.page : (tool.url || '#');
+        return `
+          <div class="tool-item" style="position:relative;display:flex;align-items:center;gap:4px">
+            <div class="tool-item-body"
+                 onclick="handleToolClick('${url}','${escHtml(tool.name)}')"
+                 style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;
+                        padding:6px 8px;border-radius:8px;transition:background .15s;min-width:0"
+                 onmouseenter="this.style.background='rgba(255,255,255,0.05)'"
+                 onmouseleave="this.style.background='transparent'">
+              <div class="tool-item-ico">${ico}${emoji}</div>
+              <div class="tool-item-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tool.name}</div>
+            </div>
+            <button class="btn-icon" title="${t('profil.removeFromCollection', langue)}"
+                    onclick="handleRemoveTool('${col.id}','${tool.id}')"
+                    style="opacity:.4;transition:opacity .15s;flex-shrink:0;font-size:.75rem"
+                    onmouseenter="this.style.opacity='1'"
+                    onmouseleave="this.style.opacity='.4'">✕</button>
+          </div>`;
+      }).join('');
+
+      const emptyTools = tools.length === 0
+        ? `<div class="col-empty-tools">${t('profil.noToolsYet', langue)}</div>`
+        : '';
+
+      const isPublic   = col.isPublic === true;
+      const toggleTip  = isPublic ? t('profil.makePrivate', langue) : t('profil.makePublic', langue);
+      const toggleIcon = isPublic ? '<svg class="ic ic-globe" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-globe"/></svg>' : '<svg class="ic ic-lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-lock"/></svg>';
+      const publicBadge = isPublic
+        ? `<span style="color:var(--accent2);font-size:.75rem"><svg class="ic ic-globe" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-globe"/></svg> ${t('profil.public', langue)}</span>`
+        : `<span style="color:var(--muted);font-size:.75rem"><svg class="ic ic-lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-lock"/></svg> ${t('profil.private', langue)}</span>`;
+
+      const toolLabel = tools.length > 1 ? t('profil.toolsPlural', langue) : t('profil.toolSingular', langue);
+
+      return `
+        <div class="collection-card" data-id="${col.id}">
+          <div class="collection-top">
+            <div class="collection-name">${col.name}</div>
+            <div style="display:flex;gap:4px">
+              <button class="btn-icon" onclick="toggleColPublic('${col.id}',${isPublic})" title="${toggleTip}" style="font-size:.9rem">${toggleIcon}</button>
+              <button class="btn-icon" onclick="openRenameModal('${col.id}','${escHtml(col.name)}')" title="${t('profil.rename', langue)}"><svg class="ic ic-pencil" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-pencil"/></svg></button>
+              <button class="btn-icon" onclick="confirmDeleteCol('${col.id}','${escHtml(col.name)}')" title="${t('profil.delete', langue)}"><svg class="ic ic-trash" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trash"/></svg></button>
+            </div>
+          </div>
+          <div class="collection-meta">${tools.length} ${toolLabel} · ${publicBadge}</div>
+          <div class="collection-tools-list">${toolItems}${emptyTools}</div>
+        </div>`;
+    }).join('');
+
+    // Bouton "Nouvelle collection"
+    const addBtn = document.createElement('button');
+    addBtn.className = 'btn-new-col';
+    addBtn.textContent = '+ ' + t('profil.newCollection', langue);
+    addBtn.onclick = openNewColModal;
+
+    const wrapper = document.createElement('div');
+    wrapper.appendChild(grid);
+    wrapper.appendChild(addBtn);
+
+    container.innerHTML = '';
+    container.appendChild(wrapper);
+  }
+
+  // Nouvelle collection
+  // ── TOGGLE PUBLIC /PRIVÉ ─────────────────────
+  window.toggleColPublic = async function(colId, currentIsPublic) {
+    const newVal = !currentIsPublic;
+    await setCollectionPublic(currentUser.uid, colId, newVal);
+    const col = collections.find(c => c.id === colId);
+    if (col) col.isPublic = newVal;
+    renderCollections();
+    showToast(newVal ? t('profil.toastCollectionPublic', window.detecterLangue()) : t('profil.toastCollectionPrivate', window.detecterLangue()));
+  };
+
+  // Recalcule et réaffiche les badges (sidebar + section Profil public)
   // ── PARTAGER LE PROFIL PUBLIC ─────────────────
 
   window.openNewColModal = function() {
