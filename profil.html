@@ -4167,12 +4167,14 @@
   async function loadSoumissions() {
     try {
       userSoumissions = await getUserSoumissions(currentUser.uid);
-      renderPlanParametres();
-      majPromoUpgrade();
-      renderStatistiques();
-      initCarrouselPromos();
-      renderHistoriquePaiements();
-      renderUpgradeOutil();
+      // Chaque rendu est isolé : une erreur dans l'un ne bloque pas les autres
+      [renderPlanParametres, majPromoUpgrade, renderStatistiques, initCarrouselPromos, renderHistoriquePaiements, renderUpgradeOutil]
+        .forEach(fn => {
+          try {
+            const r = fn();
+            if (r && typeof r.catch === 'function') r.catch(e => console.error('[' + fn.name + ']', e));
+          } catch (e) { console.error('[' + fn.name + ']', e); }
+        });
       // Accès réservé aux créateurs : soumission d'outil ou demande d'upgrade autorisée
       const demandesCompte = await getDemandesUpgradeEmail(currentUser.email).catch(() => []);
       const estCreateur = (userSoumissions || []).length > 0 || demandesCompte.length > 0;
@@ -4699,8 +4701,14 @@
     if (!card) return;
     const outils = [...new Map((userSoumissions || []).filter(s => s.outil_id)
       .map(s => [String(s.outil_id), s])).values()];
-    if (!outils.length) { card.style.display = 'none'; card.innerHTML = ''; return; }
     const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    if (!outils.length) {
+      const msg = ({ fr: 'Aucun outil lié à votre compte pour le moment.', en: 'No tool linked to your account yet.', es: 'Ninguna herramienta vinculada a tu cuenta todavía.' })[langue] || 'Aucun outil lié à votre compte pour le moment.';
+      const titre = ({ fr: 'Statistiques (30 jours)', en: 'Statistics (30 days)', es: 'Estadísticas (30 días)' })[langue] || 'Statistiques (30 jours)';
+      card.style.display = '';
+      card.innerHTML = `<div class="settings-card-title">${titre}</div><p class="fe-hint">${msg}</p>`;
+      return;
+    }
     const L = ({
       fr: { titre: 'Statistiques (30 jours)', vues: 'Chargements de fiche', clics: 'Clics vers le site', ctr: 'Taux de clic', sources: 'Sources des clics', aucune: 'Aucune donnée',
             note: 'Un chargement correspond à une ouverture de fiche. Aucune donnée personnelle n\u2019est collectée.' },
@@ -4715,7 +4723,7 @@
     card.style.display = '';
     let html = `<div class="settings-card-title">${esc(L.titre)}</div><p class="fe-hint">${esc(L.note)}</p>`;
     for (const s of outils) {
-      const jours = await getStatsOutil(s.outil_id, 30).catch(() => []);
+      const jours = await getStatsOutil(s.outil_id, 30).catch(e => { console.error('[stats]', e); return []; });
       const vues = jours.reduce((a, j) => a + (j.vues || 0), 0);
       const clics = jours.reduce((a, j) => a + (j.clics || 0), 0);
       const ctr = vues ? ((clics / vues) * 100).toFixed(1) + ' %' : '—';
