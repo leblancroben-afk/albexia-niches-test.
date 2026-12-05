@@ -3642,6 +3642,8 @@
       .suivi-table{width:100%;border-collapse:collapse;font-size:13px}
       .suivi-table th{text-align:left;font-weight:600;opacity:.6;padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.08);font-size:12px}
       .suivi-table td{padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.05);vertical-align:middle}
+      .suivi-logo{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff;padding:2px;display:block}
+      .suivi-logo-lettre{width:28px;height:28px;border-radius:7px;background:#1b1e25;color:#e8eaf0;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem}
       .suivi-chip{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.07);font-weight:600}
       .suivi-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
       .suivi-pill.rouge{background:rgba(220,38,38,.12);color:#b91c1c}.suivi-pill.orange{background:rgba(217,119,6,.14);color:#b45309}
@@ -3962,9 +3964,16 @@
     majIndicateurs();
   }
 
-  // ── Performance & Analytiques (outils) : 7j / 30j / 90j, tendances vs période précédente
+  // ── Performance & Analytiques (outils) : 7j / 30j / 90j, tendances vs période précédente.
+  // Les données sont calculées une fois ; les cases Vues / Clics ne refont que l'affichage.
   window.__statsPeriode = window.__statsPeriode || 30;
+  window.__statsSeries = window.__statsSeries || { vues: true, clics: true };
   window.setPeriodeStats = function(p) { window.__statsPeriode = p; renderStatistiques(); };
+  window.toggleSerieStats = function(nom) {
+    window.__statsSeries[nom] = !window.__statsSeries[nom];
+    construireCarteStats();
+    renderSoumissions();
+  };
 
   function dateKey(joursAvant) {
     const d = new Date(); d.setDate(d.getDate() - joursAvant);
@@ -3985,25 +3994,112 @@
         stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - f)}"/></svg>`;
   }
 
-  async function renderStatistiques() {
-    const P = window.__statsPeriode;
+  const COULEUR_VUES = '#6d6df0', COULEUR_CLICS = '#34d399';
+
+  // Construit le HTML de la carte à partir de window.__statsData (sans nouvel appel réseau)
+  function construireCarteStats() {
+    const D = window.__statsData;
+    if (!D) { window.__statsCard = ''; return; }
+    const { P, vuesJ, clicsJ, cles } = D;
     const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
     const LOC = LOCALE_MAP[langue] || 'fr-FR';
     const L = ({
       fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR global',
-            total: 'Total', note: 'Vues : ouvertures de fiche. Clics : clics sur « Visiter le site ». Tendance vs période précédente.' },
+            note: 'Vues : ouvertures de fiche. Clics : clics sur « Visiter le site ». Tendance vs période précédente.' },
       en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR overall',
-            total: 'Total', note: 'Views: tool page openings. Clicks: “Visit website” clicks. Trend vs previous period.' },
+            note: 'Views: tool page openings. Clicks: “Visit website” clicks. Trend vs previous period.' },
       es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR global',
-            total: 'Total', note: 'Vistas: aperturas de ficha. Clics: clics en « Visitar el sitio ». Tendencia vs periodo anterior.' },
+            note: 'Vistas: aperturas de ficha. Clics: clics en « Visitar el sitio ». Tendencia vs periodo anterior.' },
     })[langue] || {};
+    const sel = window.__statsSeries;
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    const vCur = sum(vuesJ.slice(P)), vPrev = sum(vuesJ.slice(0, P));
+    const cCur = sum(clicsJ.slice(P)), cPrev = sum(clicsJ.slice(0, P));
+    const ctrCur = vCur ? (cCur / vCur) * 100 : 0;
+    const ctrPrev = vPrev ? (cPrev / vPrev) * 100 : 0;
+    const tendance = (cur, prev) => prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
+    const badge = t => t === null ? '' : `<span class="pa-tend ${t >= 0 ? 'up' : 'down'}">${t >= 0 ? '+' : ''}${t}%</span>`;
+    const fmt = n => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : n >= 1000 ? (n / 1000).toFixed(2).replace(/\.?0+$/, '') + 'k' : String(n);
+    const courbeCles = cles.slice(P);
+    const dLab = c => new Date(c + 'T00:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+
+    // Graphique : séries cochées
+    const series = [
+      sel.vues && { nom: 'vues', label: L.vues, c: COULEUR_VUES, data: vuesJ.slice(P) },
+      sel.clics && { nom: 'clics', label: L.clics, c: COULEUR_CLICS, data: clicsJ.slice(P) },
+    ].filter(Boolean);
+    const W = 600, H = 200, padL = 36, padB = 26;
+    const max = Math.max(1, ...series.flatMap(x => x.data));
+    const px = i => padL + (i / Math.max(1, P - 1)) * (W - padL - 8);
+    const py = v => H - padB - (v / max) * (H - padB - 14);
+    const grille = [0, 0.5, 1].map(f => { const v = Math.round(max * f), y = py(v);
+      return `<line x1="${padL}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#2a2e38"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8b90a0" font-size="11">${v}</text>`; }).join('');
+    const ticks = [0, Math.floor((P - 1) / 2), P - 1].map(i => `<text x="${px(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === P - 1 ? 'end' : 'middle'}" fill="#8b90a0" font-size="11">${dLab(courbeCles[i])}</text>`).join('');
+    const lignesSVG = series.map(x => {
+      const pts = x.data.map((v, i) => `${px(i)},${py(v)}`).join(' ');
+      return `<polyline points="${pts}" fill="none" stroke="${x.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    }).join('');
+    const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" aria-hidden="true">
+        ${grille}${lignesSVG}${ticks}</svg>`;
+    const legende = series.length
+      ? series.map(x => `<span class="pa-leg"><span class="pa-dot" style="background:${x.c}"></span>${escHtmlStrict(x.label)}</span>`).join('')
+      : `<span class="pa-leg" style="color:#8b90a0">—</span>`;
+
+    const carte = (nom, titre, valeur, badgeHTML, couleur, spark) => `
+        <div class="pa-card">
+          <div class="pa-lab">
+            <span>${escHtmlStrict(titre)}</span>
+            <button class="pa-chk ${sel[nom] ? 'on' : ''}" onclick="toggleSerieStats('${nom}')" aria-label="${escHtmlStrict(titre)}" aria-pressed="${sel[nom]}">${sel[nom] ? '✓' : ''}</button>
+          </div>
+          <div class="pa-val">${valeur} ${badgeHTML}</div>${spark}
+        </div>`;
+
+    const boutons = [7, 30, 90].map(p => `<button class="pa-per ${p === P ? 'on' : ''}" onclick="setPeriodeStats(${p})">${p}j</button>`).join('');
+    window.__statsCard = `<style>
+      .pa-wrap{background:#13151a;color:#e8eaf0;border-radius:14px;padding:16px;margin-bottom:16px}
+      .pa-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+      .pa-title{font-family:var(--serif, Georgia, serif);font-size:1.2rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+      .pa-per{background:#1b1e25;border:1px solid #2a2e38;color:#8b90a0;border-radius:8px;padding:6px 12px;font-size:.8rem;cursor:pointer}
+      .pa-per.on{background:#e8eaf0;color:#13151a;border-color:#e8eaf0}
+      .pa-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+      .pa-card{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
+      .pa-lab{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#b5bac8;margin-bottom:4px}
+      .pa-chk{width:20px;height:20px;border-radius:5px;border:1.5px solid #4a4f5e;background:transparent;color:#13151a;font-size:.8rem;font-weight:800;cursor:pointer;padding:0;line-height:1}
+      .pa-chk.on{background:#e8eaf0;border-color:#e8eaf0}
+      .pa-val{display:flex;align-items:baseline;gap:8px;font-size:1.5rem;font-weight:700}
+      .pa-tend{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 7px}
+      .pa-tend.up{background:rgba(52,211,153,.15);color:#34d399}.pa-tend.down{background:rgba(248,113,113,.15);color:#f87171}
+      .pa-chart{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
+      .pa-chart-lab{font-size:.8rem;color:#b5bac8;margin-bottom:6px;display:flex;gap:14px;flex-wrap:wrap}
+      .pa-leg{display:inline-flex;align-items:center;gap:6px}
+      .pa-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+      .pa-note{font-size:.72rem;color:#8b90a0;margin:10px 0 0}
+      @media (max-width:640px){.pa-cards{grid-template-columns:1fr}}
+    </style>
+    <div class="pa-wrap">
+      <div class="pa-head"><div class="pa-title">${escHtmlStrict(L.titre)}</div><div>${boutons}</div></div>
+      <div class="pa-cards">
+        ${carte('vues', L.vues, fmt(vCur), badge(tendance(vCur, vPrev)), COULEUR_VUES, sparkSVG(vuesJ.slice(P), COULEUR_VUES))}
+        ${carte('clics', L.clics, fmt(cCur), badge(tendance(cCur, cPrev)), COULEUR_CLICS, sparkSVG(clicsJ.slice(P), COULEUR_CLICS))}
+        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.ctr)}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end">
+            <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(tendance(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, COULEUR_CLICS)}</div></div>
+      </div>
+      <div class="pa-chart">
+        <div class="pa-chart-lab">${legende}</div>${chart}
+      </div>
+      <p class="pa-note">${escHtmlStrict(L.note)}</p>
+    </div>`;
+  }
+
+  async function renderStatistiques() {
+    const P = window.__statsPeriode;
     const outils = [...new Map((userSoumissions || []).filter(s => s.outil_id)
       .map(s => [String(s.outil_id), s])).values()];
     if (!outils.length) {
-      window.__statsCard = ''; window.__statsOutils = new Map();
+      window.__statsData = null; window.__statsCard = ''; window.__statsOutils = new Map();
       renderSoumissions(); return;
     }
-    // Clés de jours : 2P jours (période courante + période précédente)
     const cles = Array.from({ length: 2 * P }, (_, k) => dateKey(2 * P - 1 - k));
     const idx = new Map(cles.map((c, k) => [c, k]));
     const vuesJ = new Array(2 * P).fill(0), clicsJ = new Array(2 * P).fill(0);
@@ -4022,68 +4118,8 @@
       parOutil.set(id, { vues: vc, clics: cc });
     }
     window.__statsOutils = parOutil;
-
-    const sum = a => a.reduce((x, y) => x + y, 0);
-    const vCur = sum(vuesJ.slice(P)), vPrev = sum(vuesJ.slice(0, P));
-    const cCur = sum(clicsJ.slice(P)), cPrev = sum(clicsJ.slice(0, P));
-    const ctrCur = vCur ? (cCur / vCur) * 100 : 0;
-    const ctrPrev = vPrev ? (cPrev / vPrev) * 100 : 0;
-    const tendance = (cur, prev) => prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
-    const badge = t => t === null ? '' : `<span class="pa-tend ${t >= 0 ? 'up' : 'down'}">${t >= 0 ? '+' : ''}${t}%</span>`;
-    const fmt = n => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : n >= 1000 ? (n / 1000).toFixed(2).replace(/\.?0+$/, '') + 'k' : String(n);
-    const courbeCles = cles.slice(P);
-    const dLab = c => new Date(c + 'T00:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
-
-    // Graphique : clics par jour (période courante)
-    const W = 600, H = 200, padL = 36, padB = 26, max = Math.max(1, ...clicsJ.slice(P));
-    const px = i => padL + (i / Math.max(1, P - 1)) * (W - padL - 8);
-    const py = v => H - padB - (v / max) * (H - padB - 14);
-    const line = clicsJ.slice(P).map((v, i) => `${px(i)},${py(v)}`);
-    const grille = [0, 0.5, 1].map(f => { const v = Math.round(max * f), y = py(v);
-      return `<line x1="${padL}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#2a2e38"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8b90a0" font-size="11">${v}</text>`; }).join('');
-    const ticks = [0, Math.floor((P - 1) / 2), P - 1].map(i => `<text x="${px(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === P - 1 ? 'end' : 'middle'}" fill="#8b90a0" font-size="11">${dLab(courbeCles[i])}</text>`).join('');
-    const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="pa-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d6df0" stop-opacity=".45"/><stop offset="1" stop-color="#6d6df0" stop-opacity="0"/></linearGradient></defs>
-        ${grille}
-        <polygon points="${px(0)},${H - padB} ${line.join(' ')} ${px(P - 1)},${H - padB}" fill="url(#pa-g)"/>
-        <polyline points="${line.join(' ')}" fill="none" stroke="#6d6df0" stroke-width="2.2" stroke-linejoin="round"/>
-        ${ticks}</svg>`;
-
-    const boutons = [7, 30, 90].map(p => `<button class="pa-per ${p === P ? 'on' : ''}" onclick="setPeriodeStats(${p})">${p}j</button>`).join('');
-    window.__statsCard = `<style>
-      .pa-wrap{background:#13151a;color:#e8eaf0;border-radius:14px;padding:16px;margin-bottom:16px;font-family:inherit}
-      .pa-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-      .pa-title{font-family:var(--serif, Georgia, serif);font-size:1.2rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-      .pa-per{background:#1b1e25;border:1px solid #2a2e38;color:#8b90a0;border-radius:8px;padding:6px 12px;font-size:.8rem;cursor:pointer}
-      .pa-per.on{background:#e8eaf0;color:#13151a;border-color:#e8eaf0}
-      .pa-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
-      .pa-card{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
-      .pa-lab{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#b5bac8;margin-bottom:4px}
-      .pa-val{display:flex;align-items:baseline;gap:8px;font-size:1.5rem;font-weight:700}
-      .pa-tend{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 7px}
-      .pa-tend.up{background:rgba(52,211,153,.15);color:#34d399}.pa-tend.down{background:rgba(248,113,113,.15);color:#f87171}
-      .pa-chart{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
-      .pa-chart-lab{font-size:.8rem;color:#b5bac8;margin-bottom:6px;display:flex;align-items:center;gap:6px}
-      .pa-dot{width:9px;height:9px;border-radius:50%;background:#6d6df0;display:inline-block}
-      .pa-note{font-size:.72rem;color:#8b90a0;margin:10px 0 0}
-      @media (max-width:640px){.pa-cards{grid-template-columns:1fr}}
-    </style>
-    <div class="pa-wrap">
-      <div class="pa-head"><div class="pa-title">${escHtmlStrict(L.titre)}</div><div>${boutons}</div></div>
-      <div class="pa-cards">
-        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.vues)}</span></div>
-          <div class="pa-val">${fmt(vCur)} ${badge(tendance(vCur, vPrev))}</div>${sparkSVG(vuesJ.slice(P), '#6d6df0')}</div>
-        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.clics)}</span></div>
-          <div class="pa-val">${fmt(cCur)} ${badge(tendance(cCur, cPrev))}</div>${sparkSVG(clicsJ.slice(P), '#34d399')}</div>
-        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.ctr)}</span></div>
-          <div style="display:flex;justify-content:space-between;align-items:flex-end">
-            <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(tendance(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, '#34d399')}</div></div>
-      </div>
-      <div class="pa-chart">
-        <div class="pa-chart-lab"><span class="pa-dot"></span>${escHtmlStrict(L.clics)}</div>${chart}
-      </div>
-      <p class="pa-note">${escHtmlStrict(L.note)}</p>
-    </div>`;
+    window.__statsData = { P, vuesJ, clicsJ, cles };
+    construireCarteStats();
     renderSoumissions();
   }
 
@@ -4128,7 +4164,7 @@
         statut: paiementRequis(s) ? 'attente_paiement' : s.status === 'approved' ? 'approuve' : 'pending',
         expire: s.tier_expire_le && s.payment_status === 'paye' ? s.tier_expire_le : null
       })),
-      ...articles.map(a => {
+      ...[].map(a => {
         const o = outils.find(x => (a.outil_id && String(x.id || x.outil_id) === String(a.outil_id)) || (a.outil_slug && x.outil_slug === a.outil_slug));
         return {
           type: 'article', id: a.id, titre: a.titre || '', plan: o ? (PLAN[o.plan] || 'Gratuit') : '—',
@@ -4173,14 +4209,15 @@
       : { paiement: 'En attente de paiement', validation: 'En validation', approuve: 'Approuvé' };
     const filtres = [
       ['tout', T.tout, items.length],
-      ['articles', T.articles, articles.length],
-      ['outils', T.outils, soums.length],
-      ['action', T.action, items.filter(i => cat(i) === 'action').length],
-      ['attente', T.attente, items.filter(i => cat(i) === 'attente').length]
+      ['attente_paiement', KL.paiement, items.filter(i => i.statut === 'attente_paiement').length],
+      ['validation', KL.validation, items.filter(i => i.statut === 'pending' || i.statut === 'processing' || i.statut === 'relecture').length],
+      ['approuve', KL.approuve, items.filter(i => i.statut === 'approuve').length]
     ];
+    const correspond = (i, f) => f === 'tout' ? true
+      : f === 'validation' ? (i.statut === 'pending' || i.statut === 'processing' || i.statut === 'relecture')
+      : i.statut === f;
     const visibles = items
-      .filter(i => filtreSoum === 'tout' || (filtreSoum === 'articles' && i.type === 'article') || (filtreSoum === 'outils' && i.type === 'outil')
-        || (filtreSoum === 'action' && cat(i) === 'action') || (filtreSoum === 'attente' && cat(i) === 'attente'))
+      .filter(i => correspond(i, filtreSoum))
       .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (b.date?.seconds || 0) - (a.date?.seconds || 0));
 
     const TVC = langue === 'en' ? 'Views / Clicks' : langue === 'es' ? 'Vistas / Clics' : 'Vues / Clics';
@@ -4190,11 +4227,20 @@
       return st ? `${st.vues} / ${st.clics}` : '—';
     };
 
+    const logoOutil = it => {
+      const ref = outils.find(o => String(o.id || o.outil_id) === String(it.src.outil_id));
+      const fav = it.src.favicon || (ref && ref.favicon) || '';
+      const lettre = escHtmlStrict((it.titre || '?').charAt(0).toUpperCase());
+      return fav
+        ? `<img class="suivi-logo" src="${escHtmlStrict(fav)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'suivi-logo-lettre',textContent:'${lettre}'}))">`
+        : `<span class="suivi-logo-lettre">${lettre}</span>`;
+    };
     const lignes = visibles.map(it => {
-      const date = it.date?.seconds ? new Date(it.date.seconds * 1000).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      const dateObj = it.date?.seconds ? new Date(it.date.seconds * 1000) : null;
+      const date = dateObj && dateObj <= new Date() ? dateObj.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       const exp = it.expire ? `<div style="font-size:11px;opacity:.7">${new Date(it.expire + 'T00:00:00').toLocaleDateString(LOC)}</div>` : '';
       return `<tr>
-        <td><span class="suivi-chip">${it.type === 'outil' ? T.outil : T.article}</span></td>
+        <td>${logoOutil(it)}</td>
         <td><strong>${escHtml(it.titre)}</strong></td>
         <td class="hide-m"><span class="suivi-chip">${it.plan}</span></td>
         <td class="hide-m">${escHtml(it.categorie)}</td>
