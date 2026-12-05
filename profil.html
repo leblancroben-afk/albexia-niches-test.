@@ -3631,6 +3631,7 @@
     st.textContent = `
       .suivi-head{margin-bottom:14px}.suivi-head h3{margin:0;font-size:22px}.suivi-head p{margin:4px 0 0;font-size:13px;opacity:.7}
       .suivi-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.suivi-kpis-3{grid-template-columns:repeat(3,1fr)}
       .suivi-kpi{border-radius:10px;padding:12px 14px;color:inherit}
       .suivi-kpi b{display:block;font-size:22px}.suivi-kpi span{font-size:12px}
       .suivi-kpi.rouge{background:rgba(220,38,38,.12)}.suivi-kpi.orange{background:rgba(217,119,6,.14)}.suivi-kpi.bleu{background:rgba(37,99,235,.12)}.suivi-kpi.vert{background:rgba(22,163,74,.14)}
@@ -3649,7 +3650,7 @@
       [data-theme="dark"] .suivi-pill.bleu{color:#93c5fd}[data-theme="dark"] .suivi-pill.vert{color:#86efac}
       .suivi-action{font-size:12px;font-weight:600;text-decoration:none;color:#c2185b;background:none;border:0;cursor:pointer;padding:0}
       .suivi-wrap{overflow-x:auto}
-      @media (max-width:700px){.suivi-kpis{grid-template-columns:repeat(2,1fr)}.suivi-table .hide-m{display:none}}
+      @media (max-width:700px){.suivi-kpis,.suivi-kpis-3{grid-template-columns:repeat(2,1fr)}.suivi-table .hide-m{display:none}}
     `;
     document.head.appendChild(st);
   }
@@ -4162,15 +4163,19 @@
       return '';
     };
 
-    const kAction = items.filter(i => cat(i) === 'action').length;
-    const kPending = items.filter(i => i.statut === 'pending' || i.statut === 'relecture').length;
-    const kProcessing = items.filter(i => i.statut === 'processing').length;
-    const kPub = items.filter(i => cat(i) === 'publie').length;
+    const kPaiement = items.filter(i => i.statut === 'attente_paiement').length;
+    const kValidation = items.filter(i => i.statut === 'pending' || i.statut === 'processing' || i.statut === 'relecture').length;
+    const kApprouve = items.filter(i => i.statut === 'approuve').length;
+    const KL = langue === 'en'
+      ? { paiement: 'Awaiting payment', validation: 'Under validation', approuve: 'Approved' }
+      : langue === 'es'
+      ? { paiement: 'Pendiente de pago', validation: 'En validación', approuve: 'Aprobado' }
+      : { paiement: 'En attente de paiement', validation: 'En validation', approuve: 'Approuvé' };
     const filtres = [
       ['tout', T.tout, items.length],
       ['articles', T.articles, articles.length],
       ['outils', T.outils, soums.length],
-      ['action', T.action, kAction],
+      ['action', T.action, items.filter(i => cat(i) === 'action').length],
       ['attente', T.attente, items.filter(i => cat(i) === 'attente').length]
     ];
     const visibles = items
@@ -4201,11 +4206,10 @@
     }).join('');
 
     container.innerHTML = `
-      <div class="suivi-kpis">
-        <div class="suivi-kpi rouge"><b>${kAction}</b><span>${T.kAction}</span></div>
-        <div class="suivi-kpi orange"><b>${kPending}</b><span>${T.kAttente}</span></div>
-        <div class="suivi-kpi bleu"><b>${kProcessing}</b><span>${T.kCours}</span></div>
-        <div class="suivi-kpi vert"><b>${kPub}</b><span>${T.kPub}</span></div>
+      <div class="suivi-kpis suivi-kpis-3">
+        <div class="suivi-kpi orange"><b>${kPaiement}</b><span>${KL.paiement}</span></div>
+        <div class="suivi-kpi bleu"><b>${kValidation}</b><span>${KL.validation}</span></div>
+        <div class="suivi-kpi vert"><b>${kApprouve}</b><span>${KL.approuve}</span></div>
       </div>
       <div id="stats-card">${window.__statsCard || ''}</div>
       <div class="suivi-tabs">
