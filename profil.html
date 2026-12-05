@@ -4698,56 +4698,49 @@
     majIndicateurs();
   }
 
+  // Performance outils (30 jours) : KPI en tête du tableau de suivi + colonne Vues / Clics.
+  // Les articles ne sont pas encore comptés ici.
   async function renderStatistiques() {
     const card = document.getElementById('stats-card');
     if (!card) return;
     const outils = [...new Map((userSoumissions || []).filter(s => s.outil_id)
       .map(s => [String(s.outil_id), s])).values()];
     const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
-    if (!outils.length) {
-      const msg = ({ fr: 'Aucun outil lié à votre compte pour le moment.', en: 'No tool linked to your account yet.', es: 'Ninguna herramienta vinculada a tu cuenta todavía.' })[langue] || 'Aucun outil lié à votre compte pour le moment.';
-      const titre = ({ fr: 'Statistiques (30 jours)', en: 'Statistics (30 days)', es: 'Estadísticas (30 días)' })[langue] || 'Statistiques (30 jours)';
-      card.style.display = '';
-      card.innerHTML = `<div class="settings-card-title">${titre}</div><p class="fe-hint">${msg}</p>`;
+    const L = ({
+      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR',
+            note: 'Vues : ouvertures de fiche sur 30 jours. Clics : clics sur « Visiter le site ».' },
+      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR',
+            note: 'Views: tool page openings over 30 days. Clicks: clicks on “Visit website”.' },
+      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR',
+            note: 'Vistas: aperturas de ficha en 30 días. Clics: clics en « Visitar el sitio ».' },
+    })[langue] || null;
+    if (!L || !outils.length) {
+      card.style.display = 'none';
+      window.__statsOutils = new Map();
       return;
     }
-    const L = ({
-      fr: { titre: 'Statistiques (30 jours)', vues: 'Chargements de fiche', clics: 'Clics vers le site', ctr: 'Taux de clic', sources: 'Sources des clics', aucune: 'Aucune donnée',
-            note: 'Un chargement correspond à une ouverture de fiche. Aucune donnée personnelle n\u2019est collectée.' },
-      en: { titre: 'Statistics (30 days)', vues: 'Page loads', clics: 'Clicks to site', ctr: 'Click rate', sources: 'Click sources', aucune: 'No data',
-            note: 'A page load is one opening of the listing. No personal data is collected.' },
-      es: { titre: 'Estadísticas (30 días)', vues: 'Cargas de ficha', clics: 'Clics al sitio', ctr: 'Tasa de clic', sources: 'Fuentes de clics', aucune: 'Sin datos',
-            note: 'Una carga es una apertura de la ficha. No se recoge ningún dato personal.' },
-    })[langue] || null;
-    if (!L) return;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const resultats = await Promise.all(outils.map(s =>
+      getStatsOutil(s.outil_id, 30)
+        .catch(e => { console.error('[stats]', e); return []; })
+        .then(jours => [String(s.outil_id), jours.reduce((acc, j) => ({
+          vues: acc.vues + (j.vues || 0), clics: acc.clics + (j.clics || 0)
+        }), { vues: 0, clics: 0 })])
+    ));
+    window.__statsOutils = new Map(resultats);
+    const vues = resultats.reduce((a, [, x]) => a + x.vues, 0);
+    const clics = resultats.reduce((a, [, x]) => a + x.clics, 0);
+    const ctr = vues ? ((clics / vues) * 100).toFixed(1) + ' %' : '—';
+    const kpi = (lib, val) => `<div style="flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px">
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:6px">${esc(lib)}</div>
+        <div style="font-family:var(--serif);font-size:1.7rem;font-weight:600">${val}</div></div>`;
     card.style.display = '';
-    let html = `<div class="settings-card-title">${esc(L.titre)}</div><p class="fe-hint">${esc(L.note)}</p>`;
-    for (const s of outils) {
-      const jours = await getStatsOutil(s.outil_id, 30).catch(e => { console.error('[stats]', e); return []; });
-      const vues = jours.reduce((a, j) => a + (j.vues || 0), 0);
-      const clics = jours.reduce((a, j) => a + (j.clics || 0), 0);
-      const ctr = vues ? ((clics / vues) * 100).toFixed(1) + ' %' : '—';
-      const sources = {};
-      for (const j of jours) for (const k of Object.keys(j)) {
-        if (k.startsWith('src_')) sources[k.slice(4)] = (sources[k.slice(4)] || 0) + (j[k] || 0);
-      }
-      const max = Math.max(1, ...jours.map(j => j.vues || 0));
-      const barres = jours.slice(-14).map(j =>
-        `<div title="${esc(j.jour)} : ${j.vues || 0}" style="flex:1;background:#E8447C;opacity:.85;height:${Math.round(((j.vues || 0) / max) * 100)}%;min-height:2px;border-radius:2px"></div>`
-      ).join('');
-      const src = Object.entries(sources).map(([k, v]) => `${esc(k)} ${v}`).join(' · ') || '—';
-      html += `<div class="settings-row" style="display:block">
-        <strong>${esc(s.nom_outil)}</strong>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">
-          <span>${esc(L.vues)} : <b>${vues}</b></span><span>${esc(L.clics)} : <b>${clics}</b></span><span>${esc(L.ctr)} : <b>${ctr}</b></span>
-        </div>
-        <div style="display:flex;align-items:flex-end;gap:3px;height:60px">${barres || `<span class="fe-hint">${esc(L.aucune)}</span>`}</div>
-        <div class="fe-hint" style="margin-top:6px">${esc(L.sources)} : ${src}</div>
-      </div>`;
-    }
-    card.innerHTML = html;
+    card.innerHTML = `<div class="settings-card-title">${esc(L.titre)}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0">${kpi(L.vues, vues)}${kpi(L.clics, clics)}${kpi(L.ctr, ctr)}</div>
+      <p class="fe-hint">${esc(L.note)}</p>`;
+    // La colonne Vues / Clics dépend de ces données : on redessine le tableau.
+    renderSoumissions();
   }
 
   function renderSoumissions() {
@@ -4848,6 +4841,13 @@
         || (filtreSoum === 'action' && cat(i) === 'action') || (filtreSoum === 'attente' && cat(i) === 'attente'))
       .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (b.date?.seconds || 0) - (a.date?.seconds || 0));
 
+    const TVC = langue === 'en' ? 'Views / Clicks' : langue === 'es' ? 'Vistas / Clics' : 'Vues / Clics';
+    const vuesClics = it => {
+      if (it.type !== 'outil') return '—';
+      const st = window.__statsOutils && window.__statsOutils.get(String(it.src.outil_id));
+      return st ? `${st.vues} / ${st.clics}` : '—';
+    };
+
     const lignes = visibles.map(it => {
       const date = it.date?.seconds ? new Date(it.date.seconds * 1000).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       const exp = it.expire ? `<div style="font-size:11px;opacity:.7">${new Date(it.expire + 'T00:00:00').toLocaleDateString(LOC)}</div>` : '';
@@ -4858,6 +4858,7 @@
         <td class="hide-m">${escHtml(it.categorie)}</td>
         <td class="hide-m">${date}${exp}</td>
         <td><span class="suivi-pill ${tint(it)}">${libelle(it)}</span></td>
+        <td>${vuesClics(it)}</td>
         <td>${action(it)}</td>
       </tr>`;
     }).join('');
@@ -4874,7 +4875,7 @@
       </div>
       <div class="suivi-wrap">
         <table class="suivi-table">
-          <thead><tr><th>${T.type}</th><th>${T.titre}</th><th class="hide-m">${T.plan}</th><th class="hide-m">${T.cat}</th><th class="hide-m">${T.date}</th><th>${T.statut}</th><th>${T.action}</th></tr></thead>
+          <thead><tr><th>${T.type}</th><th>${T.titre}</th><th class="hide-m">${T.plan}</th><th class="hide-m">${T.cat}</th><th class="hide-m">${T.date}</th><th>${T.statut}</th><th>${TVC}</th><th>${T.action}</th></tr></thead>
           <tbody>${lignes}</tbody>
         </table>
       </div>`;
