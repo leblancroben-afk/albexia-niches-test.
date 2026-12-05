@@ -2043,7 +2043,7 @@
           </div>
         </div>
 
-        <p class="mc-section-subtitle" style="margin:0 0 14px" data-i18n="pg.trackingSub">Suivez le statut de vos articles et de vos outils en temps réel.</p>
+        <p class="mc-section-subtitle" style="margin:0 0 14px">Suivez le statut de vos outils en temps réel.</p>
 
         <div id="mes-articles-container">
           <div class="loader"><div class="spinner"></div> <span data-i18n="profil.loading" data-i18n="profil.loading">Chargement…</span></div>
@@ -3168,6 +3168,7 @@
       .suivi-table{width:100%;border-collapse:collapse;font-size:13px}
       .suivi-table th{text-align:left;font-weight:600;opacity:.6;padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.08);font-size:12px}
       .suivi-table td{padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.05);vertical-align:middle}
+      .suivi-table th[onclick]:hover{color:var(--text)}
       .suivi-logo{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff;padding:2px;display:block}
       .suivi-logo-lettre{width:28px;height:28px;border-radius:7px;background:#1b1e25;color:#e8eaf0;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem}
       .suivi-chip{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.07);font-weight:600}
@@ -3513,11 +3514,15 @@
       <polyline points="${pts.join(' ')}" fill="none" stroke="${couleur}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
   }
   function jaugeSVG(pct, couleur) {
-    const f = Math.max(0, Math.min(1, pct / 20)), L = 125.66;
-    return `<svg viewBox="0 0 100 56" width="92" height="52" aria-hidden="true">
-      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#2c3040" stroke-width="8" stroke-linecap="round"/>
-      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="${couleur}" stroke-width="8" stroke-linecap="round"
-        stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - f)}"/></svg>`;
+    const f = Math.max(0, Math.min(1, pct / 100)), L = 125.66;
+    const theta = Math.PI * (1 - f);
+    const nx = 50 + 34 * Math.cos(theta), ny = 50 - 34 * Math.sin(theta);
+    return `<svg viewBox="0 0 100 60" width="96" height="58" aria-hidden="true">
+      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#2c3040" stroke-width="9" stroke-linecap="round"/>
+      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round"
+        stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - f)}"/>
+      <line x1="50" y1="50" x2="${nx}" y2="${ny}" stroke="#e8eaf0" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="3.5" fill="#e8eaf0"/></svg>`;
   }
 
   const COULEUR_VUES = '#6d6df0', COULEUR_CLICS = '#34d399';
@@ -3574,7 +3579,7 @@
     const carte = (nom, titre, valeur, badgeHTML, couleur, spark) => `
         <div class="pa-card">
           <div class="pa-lab">
-            <span>${escHtmlStrict(titre)}</span>
+            <span class="pa-leg"><span class="pa-dot" style="background:${couleur}"></span>${escHtmlStrict(titre)}</span>
             <button class="pa-chk ${sel[nom] ? 'on' : ''}" onclick="toggleSerieStats('${nom}')" aria-label="${escHtmlStrict(titre)}" aria-pressed="${sel[nom]}">${sel[nom] ? '✓' : ''}</button>
           </div>
           <div class="pa-val">${valeur} ${badgeHTML}</div>${spark}
@@ -3612,9 +3617,8 @@
             <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(tendance(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, COULEUR_CLICS)}</div></div>
       </div>
       <div class="pa-chart">
-        <div class="pa-chart-lab">${legende}</div>${chart}
+        ${chart}
       </div>
-      <p class="pa-note">${escHtmlStrict(L.note)}</p>
     </div>`;
   }
 
@@ -3649,6 +3653,23 @@
     renderSoumissions();
   }
 
+  window.setTriSoum = function(col) {
+    const t = window.__triSoum || { col: null, dir: -1 };
+    window.__triSoum = t.col === col ? { col, dir: -t.dir } : { col, dir: -1 };
+    renderSoumissions();
+  };
+  const CAT_LIBELLES = {
+    'ecriture-creative': 'Écriture créative', 'video-et-animation': 'Vidéo et animation', 'contenu': 'Contenu',
+    'productivite': 'Productivité', 'developpement': 'Développement', 'education': 'Éducation', 'musique': 'Musique',
+    'design': 'Design', 'marketing': 'Marketing', 'recherche': 'Recherche', 'image': 'Image', 'audio': 'Audio'
+  };
+  function labelCat(slug) {
+    if (!slug) return '';
+    if (CAT_LIBELLES[slug]) return CAT_LIBELLES[slug];
+    const t = String(slug).replace(/[-_]+/g, ' ').trim();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
   function renderSoumissions() {
     appliquerAccesSuivi();
     injecterStyleSuivi();
@@ -3669,14 +3690,14 @@
 
     const T = langue === 'en'
       ? { tout: 'All', articles: 'Articles', outils: 'Tools', action: 'To do', attente: 'Pending', kAction: 'Action required', kAttente: 'Pending', kCours: 'In progress', kPub: 'Published',
-          type: 'Type', titre: 'Title', plan: 'Plan', cat: 'Category', date: 'Submitted on', statut: 'Status', action: 'Action', outil: 'Tool', article: 'Article',
+          type: 'Icon', titre: 'Title', plan: 'Plan', cat: 'Category', date: 'Submitted on', statut: 'Status', action: 'Action', outil: 'Tool', article: 'Article',
           payer: 'Pay', voirFiche: 'View listing', modif: 'Edit & resubmit', suivre: 'Track publication', voir: 'View article', edit: 'Edit', soumettre: '+ Submit a tool' }
       : langue === 'es'
       ? { tout: 'Todos', articles: 'Artículos', outils: 'Herramientas', action: 'Por hacer', attente: 'Pendientes', kAction: 'Acción requerida', kAttente: 'Pendiente', kCours: 'En proceso', kPub: 'Publicados',
-          type: 'Tipo', titre: 'Título', plan: 'Plan', cat: 'Categoría', date: 'Enviado el', statut: 'Estado', action: 'Acción', outil: 'Herramienta', article: 'Artículo',
+          type: 'Icono', titre: 'Título', plan: 'Plan', cat: 'Categoría', date: 'Enviado el', statut: 'Estado', action: 'Acción', outil: 'Herramienta', article: 'Artículo',
           payer: 'Pagar', voirFiche: 'Ver la ficha', modif: 'Editar y reenviar', suivre: 'Seguir publicación', voir: 'Ver artículo', edit: 'Editar', soumettre: '+ Enviar una herramienta' }
       : { tout: 'Tout', articles: 'Articles', outils: 'Outils', action: 'À traiter', attente: 'En attente', kAction: 'Action requise', kAttente: 'En attente', kCours: 'En cours de traitement', kPub: 'Publiés',
-          type: 'Type', titre: 'Titre', plan: 'Plan', cat: 'Catégorie', date: 'Soumis le', statut: 'Statut', action: 'Action', outil: 'Outil', article: 'Article',
+          type: 'Icône', titre: 'Titre', plan: 'Plan', cat: 'Catégorie', date: 'Soumis le', statut: 'Statut', action: 'Action', outil: 'Outil', article: 'Article',
           payer: 'Payer', voirFiche: 'Voir la fiche', modif: 'Modifier & resoumettre', suivre: 'Suivre la publication', voir: 'Voir l\'article', edit: 'Modifier', soumettre: '+ Soumettre un outil' };
     const PLAN = { gratuit: 'Gratuit', standard: 'Gratuit', starter: 'Starter', featured: 'Featured' };
     const estPayant = s => s.tier_demande === 'starter' || s.tier_demande === 'featured';
@@ -3745,13 +3766,24 @@
     const visibles = items
       .filter(i => correspond(i, filtreSoum))
       .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (b.date?.seconds || 0) - (a.date?.seconds || 0));
+    if (tri.col) {
+      const val = it => { const st = statOf(it); return st ? st[tri.col] : -1; };
+      visibles.sort((a, b) => (val(a) - val(b)) * tri.dir);
+    }
 
-    const TVC = langue === 'en' ? 'Views / Clicks' : langue === 'es' ? 'Vistas / Clics' : 'Vues / Clics';
-    const vuesClics = it => {
-      if (it.type !== 'outil') return '—';
-      const st = window.__statsOutils && window.__statsOutils.get(String(it.src.outil_id));
-      return st ? `${st.vues} / ${st.clics}` : '—';
+    const LBL_VC = langue === 'en' ? { vues: 'Views', clics: 'Clicks' } : langue === 'es' ? { vues: 'Vistas', clics: 'Clics' } : { vues: 'Vues', clics: 'Clics' };
+    const EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const CURSEUR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>';
+    const fmtK = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '').replace('.', langue === 'en' ? '.' : ',') + 'K' : String(n);
+    const statOf = it => it.type === 'outil' && window.__statsOutils ? window.__statsOutils.get(String(it.src.outil_id)) : null;
+    const cellVC = (it, k) => {
+      const st = statOf(it);
+      if (!st) return '<td>—</td>';
+      const fond = k === 'vues' ? 'rgba(96,165,250,.16)' : 'rgba(52,211,153,.16)';
+      return `<td style="background:${fond}"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:600">${k === 'vues' ? EYE : CURSEUR}${fmtK(st[k])}</span></td>`;
     };
+    const tri = window.__triSoum || { col: null, dir: -1 };
+    const flecheTri = k => `<span style="opacity:${tri.col === k ? 1 : .35};font-size:10px;margin-left:4px">${tri.col === k && tri.dir === 1 ? '▲' : '▼'}</span>`;
 
     const logoOutil = it => {
       const ref = outils.find(o => String(o.id || o.outil_id) === String(it.src.outil_id));
@@ -3764,15 +3796,14 @@
     const lignes = visibles.map(it => {
       const dateObj = it.date?.seconds ? new Date(it.date.seconds * 1000) : null;
       const date = dateObj && dateObj <= new Date() ? dateObj.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-      const exp = it.expire ? `<div style="font-size:11px;opacity:.7">${new Date(it.expire + 'T00:00:00').toLocaleDateString(LOC)}</div>` : '';
       return `<tr>
         <td>${logoOutil(it)}</td>
         <td><strong>${escHtml(it.titre)}</strong></td>
         <td class="hide-m"><span class="suivi-chip">${it.plan}</span></td>
-        <td class="hide-m">${escHtml(it.categorie)}</td>
-        <td class="hide-m">${date}${exp}</td>
+        <td class="hide-m">${escHtml(labelCat(it.categorie))}</td>
+        <td class="hide-m">${date}</td>
         <td><span class="suivi-pill ${tint(it)}">${libelle(it)}</span></td>
-        <td>${vuesClics(it)}</td>
+        ${cellVC(it, 'vues')}${cellVC(it, 'clics')}
         <td>${action(it)}</td>
       </tr>`;
     }).join('');
@@ -3789,7 +3820,7 @@
       </div>
       <div class="suivi-wrap">
         <table class="suivi-table">
-          <thead><tr><th>${T.type}</th><th>${T.titre}</th><th class="hide-m">${T.plan}</th><th class="hide-m">${T.cat}</th><th class="hide-m">${T.date}</th><th>${T.statut}</th><th>${TVC}</th><th>${T.action}</th></tr></thead>
+          <thead><tr><th>${T.type}</th><th>${T.titre}</th><th class="hide-m">${T.plan}</th><th class="hide-m">${T.cat}</th><th class="hide-m">${T.date}</th><th>${T.statut}</th><th onclick="setTriSoum('vues')" style="cursor:pointer">${LBL_VC.vues}${flecheTri('vues')}</th><th onclick="setTriSoum('clics')" style="cursor:pointer">${LBL_VC.clics}${flecheTri('clics')}</th><th>${T.action}</th></tr></thead>
           <tbody>${lignes}</tbody>
         </table>
       </div>`;
