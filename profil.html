@@ -3763,14 +3763,6 @@
     const correspond = (i, f) => f === 'tout' ? true
       : f === 'validation' ? (i.statut === 'pending' || i.statut === 'processing' || i.statut === 'relecture')
       : i.statut === f;
-    const visibles = items
-      .filter(i => correspond(i, filtreSoum))
-      .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (b.date?.seconds || 0) - (a.date?.seconds || 0));
-    if (tri.col) {
-      const val = it => { const st = statOf(it); return st ? st[tri.col] : -1; };
-      visibles.sort((a, b) => (val(a) - val(b)) * tri.dir);
-    }
-
     const LBL_VC = langue === 'en' ? { vues: 'Views', clics: 'Clicks' } : langue === 'es' ? { vues: 'Vistas', clics: 'Clics' } : { vues: 'Vues', clics: 'Clics' };
     const EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const CURSEUR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>';
@@ -3784,6 +3776,14 @@
     };
     const tri = window.__triSoum || { col: null, dir: -1 };
     const flecheTri = k => `<span style="opacity:${tri.col === k ? 1 : .35};font-size:10px;margin-left:4px">${tri.col === k && tri.dir === 1 ? '▲' : '▼'}</span>`;
+    const visibles = items
+      .filter(i => correspond(i, filtreSoum))
+      .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (b.date?.seconds || 0) - (a.date?.seconds || 0));
+    if (tri.col) {
+      const val = it => { const st = statOf(it); return st ? st[tri.col] : -1; };
+      visibles.sort((a, b) => (val(a) - val(b)) * tri.dir);
+    }
+
 
     const logoOutil = it => {
       const ref = outils.find(o => String(o.id || o.outil_id) === String(it.src.outil_id));
