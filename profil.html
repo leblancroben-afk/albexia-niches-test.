@@ -4168,7 +4168,7 @@
     try {
       userSoumissions = await getUserSoumissions(currentUser.uid);
       // Chaque rendu est isolé : une erreur dans l'un ne bloque pas les autres
-      [renderPlanParametres, majPromoUpgrade, renderStatistiques, initCarrouselPromos, renderHistoriquePaiements, renderUpgradeOutil]
+      [renderPlanParametres, majPromoUpgrade, initCarrouselPromos, renderHistoriquePaiements, renderUpgradeOutil]
         .forEach(fn => {
           try {
             const r = fn();
@@ -4202,6 +4202,8 @@
       return;
     }
     renderSoumissions();
+    // Après renderSoumissions : c'est elle qui injecte #stats-card (via tpl-suivi)
+    renderStatistiques().catch(e => console.error('[renderStatistiques]', e));
     loadMesArticles();
   }
 
