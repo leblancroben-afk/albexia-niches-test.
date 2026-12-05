@@ -3961,46 +3961,128 @@
     majIndicateurs();
   }
 
-  // Performance outils (30 jours) : KPI en tête du tableau de suivi + colonne Vues / Clics.
-  // Les articles ne sont pas encore comptés ici.
+  // ── Performance & Analytiques (outils) : 7j / 30j / 90j, tendances vs période précédente
+  window.__statsPeriode = window.__statsPeriode || 30;
+  window.setPeriodeStats = function(p) { window.__statsPeriode = p; renderStatistiques(); };
+
+  function dateKey(joursAvant) {
+    const d = new Date(); d.setDate(d.getDate() - joursAvant);
+    return d.toISOString().slice(0, 10);
+  }
+  function sparkSVG(valeurs, couleur) {
+    const max = Math.max(1, ...valeurs), n = valeurs.length, W = 180, H = 46;
+    const pts = valeurs.map((v, i) => `${(i / Math.max(1, n - 1)) * W},${H - (v / max) * (H - 4) - 2}`);
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="46" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="${couleur}" opacity=".12"/>
+      <polyline points="${pts.join(' ')}" fill="none" stroke="${couleur}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  }
+  function jaugeSVG(pct, couleur) {
+    const f = Math.max(0, Math.min(1, pct / 20)), L = 125.66;
+    return `<svg viewBox="0 0 100 56" width="92" height="52" aria-hidden="true">
+      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#2c3040" stroke-width="8" stroke-linecap="round"/>
+      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="${couleur}" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - f)}"/></svg>`;
+  }
+
   async function renderStatistiques() {
+    const P = window.__statsPeriode;
+    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
+    const LOC = LOCALE_MAP[langue] || 'fr-FR';
+    const L = ({
+      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR global',
+            total: 'Total', note: 'Vues : ouvertures de fiche. Clics : clics sur « Visiter le site ». Tendance vs période précédente.' },
+      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR overall',
+            total: 'Total', note: 'Views: tool page openings. Clicks: “Visit website” clicks. Trend vs previous period.' },
+      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR global',
+            total: 'Total', note: 'Vistas: aperturas de ficha. Clics: clics en « Visitar el sitio ». Tendencia vs periodo anterior.' },
+    })[langue] || {};
     const outils = [...new Map((userSoumissions || []).filter(s => s.outil_id)
       .map(s => [String(s.outil_id), s])).values()];
-    const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
-    const L = ({
-      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR',
-            note: 'Vues : ouvertures de fiche sur 30 jours. Clics : clics sur « Visiter le site ».' },
-      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR',
-            note: 'Views: tool page openings over 30 days. Clicks: clicks on “Visit website”.' },
-      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR',
-            note: 'Vistas: aperturas de ficha en 30 días. Clics: clics en « Visitar el sitio ».' },
-    })[langue] || null;
-    if (!L || !outils.length) {
-      window.__statsCard = '';
-      window.__statsOutils = new Map();
-      renderSoumissions();
-      return;
+    if (!outils.length) {
+      window.__statsCard = ''; window.__statsOutils = new Map();
+      renderSoumissions(); return;
     }
-    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Clés de jours : 2P jours (période courante + période précédente)
+    const cles = Array.from({ length: 2 * P }, (_, k) => dateKey(2 * P - 1 - k));
+    const idx = new Map(cles.map((c, k) => [c, k]));
+    const vuesJ = new Array(2 * P).fill(0), clicsJ = new Array(2 * P).fill(0);
+    const parOutil = new Map();
     const resultats = await Promise.all(outils.map(s =>
-      getStatsOutil(s.outil_id, 30)
-        .catch(e => { console.error('[stats]', e); return []; })
-        .then(jours => [String(s.outil_id), jours.reduce((acc, j) => ({
-          vues: acc.vues + (j.vues || 0), clics: acc.clics + (j.clics || 0)
-        }), { vues: 0, clics: 0 })])
-    ));
-    window.__statsOutils = new Map(resultats);
-    const vues = resultats.reduce((a, [, x]) => a + x.vues, 0);
-    const clics = resultats.reduce((a, [, x]) => a + x.clics, 0);
-    const ctr = vues ? ((clics / vues) * 100).toFixed(1) + ' %' : '—';
-    const kpi = (lib, val) => `<div style="flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px">
-        <div style="font-size:.78rem;color:var(--muted);margin-bottom:6px">${esc(lib)}</div>
-        <div style="font-family:var(--serif);font-size:1.7rem;font-weight:600">${val}</div></div>`;
-    window.__statsCard = `<div class="settings-card">
-      <div class="settings-card-title">${esc(L.titre)}</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0">${kpi(L.vues, vues)}${kpi(L.clics, clics)}${kpi(L.ctr, ctr)}</div>
-      <p class="fe-hint">${esc(L.note)}</p></div>`;
+      getStatsOutil(s.outil_id, 2 * P).catch(e => { console.error('[stats]', e); return []; })
+        .then(jours => [String(s.outil_id), jours])));
+    for (const [id, jours] of resultats) {
+      let vc = 0, cc = 0;
+      for (const j of jours) {
+        const k = idx.get(j.jour);
+        if (k === undefined) continue;
+        vuesJ[k] += j.vues || 0; clicsJ[k] += j.clics || 0;
+        if (k >= P) { vc += j.vues || 0; cc += j.clics || 0; }
+      }
+      parOutil.set(id, { vues: vc, clics: cc });
+    }
+    window.__statsOutils = parOutil;
+
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    const vCur = sum(vuesJ.slice(P)), vPrev = sum(vuesJ.slice(0, P));
+    const cCur = sum(clicsJ.slice(P)), cPrev = sum(clicsJ.slice(0, P));
+    const ctrCur = vCur ? (cCur / vCur) * 100 : 0;
+    const ctrPrev = vPrev ? (cPrev / vPrev) * 100 : 0;
+    const tendance = (cur, prev) => prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
+    const badge = t => t === null ? '' : `<span class="pa-tend ${t >= 0 ? 'up' : 'down'}">${t >= 0 ? '+' : ''}${t}%</span>`;
+    const fmt = n => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : n >= 1000 ? (n / 1000).toFixed(2).replace(/\.?0+$/, '') + 'k' : String(n);
+    const courbeCles = cles.slice(P);
+    const dLab = c => new Date(c + 'T00:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+
+    // Graphique : clics par jour (période courante)
+    const W = 600, H = 200, padL = 36, padB = 26, max = Math.max(1, ...clicsJ.slice(P));
+    const px = i => padL + (i / Math.max(1, P - 1)) * (W - padL - 8);
+    const py = v => H - padB - (v / max) * (H - padB - 14);
+    const line = clicsJ.slice(P).map((v, i) => `${px(i)},${py(v)}`);
+    const grille = [0, 0.5, 1].map(f => { const v = Math.round(max * f), y = py(v);
+      return `<line x1="${padL}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#2a2e38"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8b90a0" font-size="11">${v}</text>`; }).join('');
+    const ticks = [0, Math.floor((P - 1) / 2), P - 1].map(i => `<text x="${px(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === P - 1 ? 'end' : 'middle'}" fill="#8b90a0" font-size="11">${dLab(courbeCles[i])}</text>`).join('');
+    const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="pa-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d6df0" stop-opacity=".45"/><stop offset="1" stop-color="#6d6df0" stop-opacity="0"/></linearGradient></defs>
+        ${grille}
+        <polygon points="${px(0)},${H - padB} ${line.join(' ')} ${px(P - 1)},${H - padB}" fill="url(#pa-g)"/>
+        <polyline points="${line.join(' ')}" fill="none" stroke="#6d6df0" stroke-width="2.2" stroke-linejoin="round"/>
+        ${ticks}</svg>`;
+
+    const boutons = [7, 30, 90].map(p => `<button class="pa-per ${p === P ? 'on' : ''}" onclick="setPeriodeStats(${p})">${p}j</button>`).join('');
+    window.__statsCard = `<style>
+      .pa-wrap{background:#13151a;color:#e8eaf0;border-radius:14px;padding:16px;margin-bottom:16px;font-family:inherit}
+      .pa-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+      .pa-title{font-family:var(--serif, Georgia, serif);font-size:1.2rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+      .pa-per{background:#1b1e25;border:1px solid #2a2e38;color:#8b90a0;border-radius:8px;padding:6px 12px;font-size:.8rem;cursor:pointer}
+      .pa-per.on{background:#e8eaf0;color:#13151a;border-color:#e8eaf0}
+      .pa-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+      .pa-card{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
+      .pa-lab{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#b5bac8;margin-bottom:4px}
+      .pa-val{display:flex;align-items:baseline;gap:8px;font-size:1.5rem;font-weight:700}
+      .pa-tend{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 7px}
+      .pa-tend.up{background:rgba(52,211,153,.15);color:#34d399}.pa-tend.down{background:rgba(248,113,113,.15);color:#f87171}
+      .pa-chart{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
+      .pa-chart-lab{font-size:.8rem;color:#b5bac8;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+      .pa-dot{width:9px;height:9px;border-radius:50%;background:#6d6df0;display:inline-block}
+      .pa-note{font-size:.72rem;color:#8b90a0;margin:10px 0 0}
+      @media (max-width:640px){.pa-cards{grid-template-columns:1fr}}
+    </style>
+    <div class="pa-wrap">
+      <div class="pa-head"><div class="pa-title">${escHtmlStrict(L.titre)}</div><div>${boutons}</div></div>
+      <div class="pa-cards">
+        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.vues)}</span></div>
+          <div class="pa-val">${fmt(vCur)} ${badge(tendance(vCur, vPrev))}</div>${sparkSVG(vuesJ.slice(P), '#6d6df0')}</div>
+        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.clics)}</span></div>
+          <div class="pa-val">${fmt(cCur)} ${badge(tendance(cCur, cPrev))}</div>${sparkSVG(clicsJ.slice(P), '#34d399')}</div>
+        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.ctr)}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end">
+            <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(tendance(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, '#34d399')}</div></div>
+      </div>
+      <div class="pa-chart">
+        <div class="pa-chart-lab"><span class="pa-dot"></span>${escHtmlStrict(L.clics)}</div>${chart}
+      </div>
+      <p class="pa-note">${escHtmlStrict(L.note)}</p>
+    </div>`;
     renderSoumissions();
   }
 
@@ -4025,14 +4107,14 @@
     const T = langue === 'en'
       ? { tout: 'All', articles: 'Articles', outils: 'Tools', action: 'To do', attente: 'Pending', kAction: 'Action required', kAttente: 'Pending', kCours: 'In progress', kPub: 'Published',
           type: 'Type', titre: 'Title', plan: 'Plan', cat: 'Category', date: 'Submitted on', statut: 'Status', action: 'Action', outil: 'Tool', article: 'Article',
-          payer: 'Pay', modif: 'Edit & resubmit', suivre: 'Track publication', voir: 'View article', edit: 'Edit', soumettre: '+ Submit a tool' }
+          payer: 'Pay', voirFiche: 'View listing', modif: 'Edit & resubmit', suivre: 'Track publication', voir: 'View article', edit: 'Edit', soumettre: '+ Submit a tool' }
       : langue === 'es'
       ? { tout: 'Todos', articles: 'Artículos', outils: 'Herramientas', action: 'Por hacer', attente: 'Pendientes', kAction: 'Acción requerida', kAttente: 'Pendiente', kCours: 'En proceso', kPub: 'Publicados',
           type: 'Tipo', titre: 'Título', plan: 'Plan', cat: 'Categoría', date: 'Enviado el', statut: 'Estado', action: 'Acción', outil: 'Herramienta', article: 'Artículo',
-          payer: 'Pagar', modif: 'Editar y reenviar', suivre: 'Seguir publicación', voir: 'Ver artículo', edit: 'Editar', soumettre: '+ Enviar una herramienta' }
+          payer: 'Pagar', voirFiche: 'Ver la ficha', modif: 'Editar y reenviar', suivre: 'Seguir publicación', voir: 'Ver artículo', edit: 'Editar', soumettre: '+ Enviar una herramienta' }
       : { tout: 'Tout', articles: 'Articles', outils: 'Outils', action: 'À traiter', attente: 'En attente', kAction: 'Action requise', kAttente: 'En attente', kCours: 'En cours de traitement', kPub: 'Publiés',
           type: 'Type', titre: 'Titre', plan: 'Plan', cat: 'Catégorie', date: 'Soumis le', statut: 'Statut', action: 'Action', outil: 'Outil', article: 'Article',
-          payer: 'Payer', modif: 'Modifier & resoumettre', suivre: 'Suivre la publication', voir: 'Voir l\'article', edit: 'Modifier', soumettre: '+ Soumettre un outil' };
+          payer: 'Payer', voirFiche: 'Voir la fiche', modif: 'Modifier & resoumettre', suivre: 'Suivre la publication', voir: 'Voir l\'article', edit: 'Modifier', soumettre: '+ Soumettre un outil' };
     const PLAN = { gratuit: 'Gratuit', standard: 'Gratuit', starter: 'Starter', featured: 'Featured' };
     const estPayant = s => s.tier_demande === 'starter' || s.tier_demande === 'featured';
     const paiementRequis = s => s.status === 'approved' && estPayant(s) && s.payment_status !== 'paye';
@@ -4042,8 +4124,7 @@
       ...soums.map(s => ({
         type: 'outil', id: s.id, titre: s.nom_outil || '', plan: PLAN[s.tier_demande] || 'Gratuit',
         categorie: s.categorie || '', date: s.created_at, src: s,
-        statut: paiementRequis(s) ? 'paiement' : s.status === 'rejected' ? 'rejected' : s.status === 'pending' ? 'pending'
-              : s.status === 'processing' ? 'processing' : s.status === 'approved' ? 'approved' : 'pending',
+        statut: paiementRequis(s) ? 'attente_paiement' : s.status === 'approved' ? 'approuve' : 'pending',
         expire: s.tier_expire_le && s.payment_status === 'paye' ? s.tier_expire_le : null
       })),
       ...articles.map(a => {
@@ -4059,28 +4140,24 @@
 
     // Catégorie de suivi
     const cat = it => {
-      if (it.statut === 'paiement' || it.statut === 'rejected' || it.statut === 'modifs') return 'action';
+      if (it.statut === 'attente_paiement' || it.statut === 'rejected' || it.statut === 'modifs') return 'action';
       if (it.statut === 'pending' || it.statut === 'processing' || it.statut === 'relecture') return 'attente';
       return 'publie';
     };
-    const tint = it => ({ paiement: 'rouge', rejected: 'rouge', modifs: 'orange', pending: 'orange', processing: 'bleu', relecture: 'bleu', approved: 'vert', publie: 'vert' }[it.statut] || 'orange');
-    const libelle = it => ({
-      paiement: langue === 'en' ? 'PAYMENT REQUIRED' : langue === 'es' ? 'PAGO REQUERIDO' : 'PAIEMENT REQUIS',
-      rejected: langue === 'en' ? 'REJECTED' : langue === 'es' ? 'RECHAZADO' : 'REJETÉ',
-      pending: langue === 'en' ? 'PENDING' : langue === 'es' ? 'PENDIENTE' : 'EN ATTENTE',
-      processing: langue === 'en' ? 'IN PROGRESS' : langue === 'es' ? 'EN PROCESO' : 'EN COURS DE TRAITEMENT',
-      approved: langue === 'en' ? 'APPROVED' : langue === 'es' ? 'APROBADO' : 'APPROUVÉ',
-      modifs: langue === 'en' ? 'CHANGES REQUESTED' : langue === 'es' ? 'CAMBIOS SOLICITADOS' : 'MODIFICATIONS DEMANDÉES',
-      relecture: langue === 'en' ? 'IN REVIEW' : langue === 'es' ? 'EN REVISIÓN' : 'EN RELECTURE',
-      publie: langue === 'en' ? 'PUBLISHED' : langue === 'es' ? 'PUBLICADO' : 'PUBLIÉ'
-    }[it.statut] || '');
+    const tint = it => ({ attente_paiement: 'orange', pending: 'bleu', processing: 'bleu', relecture: 'bleu', approuve: 'vert', publie: 'vert', rejected: 'rouge', modifs: 'orange' }[it.statut] || '');
+    const LIB = {
+      fr: { attente_paiement: 'En attente de paiement', pending: 'En validation', approuve: 'Approuvé', rejected: 'Rejeté', modifs: 'Modifications demandées', relecture: 'En relecture', publie: 'Publié' },
+      en: { attente_paiement: 'Awaiting payment', pending: 'Under validation', approuve: 'Approved', rejected: 'Rejected', modifs: 'Changes requested', relecture: 'In review', publie: 'Published' },
+      es: { attente_paiement: 'Pendiente de pago', pending: 'En validación', approuve: 'Aprobado', rejected: 'Rechazado', modifs: 'Cambios solicitados', relecture: 'En revisión', publie: 'Publicado' },
+    }[langue] || {};
+    const libelle = it => LIB[it.statut] || '';
     const action = it => {
       if (it.type === 'outil') {
-        if (it.statut === 'paiement' && it.src.payment_url) return `<a class="suivi-action" href="${escHtml(it.src.payment_url)}" target="_blank" rel="noopener">${T.payer}</a>`;
-        if (it.statut === 'rejected') return `<span class="suivi-action">${T.modif}</span>`;
-        if (it.statut === 'approved') return `<span class="suivi-action">${T.suivre}</span>`;
-        return '';
+        if (it.statut === 'attente_paiement' && it.src.payment_url) return `<a class="suivi-action" href="${escHtml(it.src.payment_url)}" target="_blank" rel="noopener">${T.payer}</a>`;
+        if (it.statut === 'approuve' && it.src.fiche_generee && it.src.fiche_page) return `<a class="suivi-action" href="/${escHtmlStrict(it.src.fiche_page)}" target="_blank" rel="noopener">${T.voirFiche}</a>`;
+        return '—';
       }
+      if (it.statut === 'rejected') return `<span class="suivi-action">${T.modif}</span>`;
       if (it.statut === 'publie') return `<a class="suivi-action" href="${escHtmlStrict(urlPubliqueArticle(it.src))}" target="_blank" rel="noopener">${T.voir}</a>`;
       return '';
     };
