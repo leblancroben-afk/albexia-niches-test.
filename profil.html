@@ -3670,6 +3670,15 @@
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
+  // Date de création : accepte Timestamp Firestore ({seconds}), Timestamp (toDate), chaîne ISO ou Date.
+  function dateMsOf(v) {
+    if (!v) return 0;
+    if (typeof v.seconds === 'number') return v.seconds * 1000;
+    if (typeof v.toDate === 'function') return v.toDate().getTime();
+    const t = v instanceof Date ? v.getTime() : Date.parse(v);
+    return Number.isNaN(t) ? 0 : t;
+  }
+
   function renderSoumissions() {
     appliquerAccesSuivi();
     injecterStyleSuivi();
@@ -3778,7 +3787,7 @@
     const flecheTri = k => `<span style="opacity:${tri.col === k ? 1 : .35};font-size:10px;margin-left:4px">${tri.col === k && tri.dir === 1 ? '▲' : '▼'}</span>`;
     const visibles = items
       .filter(i => correspond(i, filtreSoum))
-      .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (b.date?.seconds || 0) - (a.date?.seconds || 0));
+      .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (dateMsOf(b.date) - dateMsOf(a.date)));
     if (tri.col) {
       const val = it => { const st = statOf(it); return st ? st[tri.col] : -1; };
       visibles.sort((a, b) => (val(a) - val(b)) * tri.dir);
@@ -3794,7 +3803,8 @@
         : `<span class="suivi-logo-lettre">${lettre}</span>`;
     };
     const lignes = visibles.map(it => {
-      const dateObj = it.date?.seconds ? new Date(it.date.seconds * 1000) : null;
+      const ms = dateMsOf(it.date);
+      const dateObj = ms ? new Date(ms) : null;
       const date = dateObj && dateObj <= new Date() ? dateObj.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       return `<tr>
         <td>${logoOutil(it)}</td>
