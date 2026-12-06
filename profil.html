@@ -3557,13 +3557,17 @@
   function agreger(evts, pl) {
     const liste = seauxDe(pl);
     const vues = new Array(liste.length).fill(0), clics = new Array(liste.length).fill(0);
+    const tms = new Array(liste.length).fill(0), tn = new Array(liste.length).fill(0);
     for (const e of evts) {
       if (!dansPlage(e, pl)) continue;
       const i = indexSeau(e.date, pl, liste);
       if (i < 0) continue;
       vues[i] += e.vues || 0; clics[i] += e.clics || 0;
+      tms[i] += e.tms || 0; tn[i] += e.tn || 0;
     }
-    return { labels: liste.map(x => x.label), debuts: liste.map(x => x.debut), vues, clics };
+    // Temps moyen par seau, en minutes (0 si aucune visite mesurée)
+    const temps = tms.map((v, i) => tn[i] > 0 ? v / tn[i] / 60000 : 0);
+    return { labels: liste.map(x => x.label), debuts: liste.map(x => x.debut), vues, clics, temps };
   }
   function graduationsDe(pl, nb) {
     const idx = [...Array(nb).keys()];
@@ -3572,17 +3576,23 @@
     if (pl.granularite === 'semaine') return nb <= 4 ? idx : idx.filter(i => i % 2 === 0 || i === nb - 1);
     return idx;
   }
-  const totaux = (evts, pl) => evts.filter(e => dansPlage(e, pl))
-    .reduce((acc, e) => ({ vues: acc.vues + e.vues, clics: acc.clics + e.clics }), { vues: 0, clics: 0 });
+  const totaux = (evts, pl) => {
+    const t = evts.filter(e => dansPlage(e, pl))
+      .reduce((acc, e) => ({ vues: acc.vues + e.vues, clics: acc.clics + e.clics, tms: acc.tms + (e.tms || 0), tn: acc.tn + (e.tn || 0) }),
+              { vues: 0, clics: 0, tms: 0, tn: 0 });
+    // Temps moyen pondéré : somme des temps / somme des visites mesurées (pas de moyenne de moyennes)
+    t.tm = t.tn > 0 ? t.tms / t.tn : null;
+    return t;
+  };
   // Docs journaliers AAAA-MM-JJ (UTC) -> événements
   const evenementsJours = jours => jours.map(j => {
     const [y, m, d] = String(j.jour).split('-').map(Number);
-    return { date: new Date(Date.UTC(y, m - 1, d, 12)), vues: j.vues || 0, clics: j.clics || 0 };
+    return { date: new Date(Date.UTC(y, m - 1, d, 12)), vues: j.vues || 0, clics: j.clics || 0, tms: j.temps_ms || 0, tn: j.temps_n || 0 };
   });
   // Docs horaires AAAA-MM-JJ-HH (UTC) -> événements
   const evenementsHeures = docs => docs.map(j => {
     const [y, m, d, h] = String(j.key).split('-').map(Number);
-    return { date: new Date(Date.UTC(y, m - 1, d, h)), vues: j.vues || 0, clics: j.clics || 0 };
+    return { date: new Date(Date.UTC(y, m - 1, d, h)), vues: j.vues || 0, clics: j.clics || 0, tms: j.temps_ms || 0, tn: j.temps_n || 0 };
   });
 
   // ── Performance & Analytiques (outils)
@@ -3598,7 +3608,15 @@
   window.ouvrirMenuPeriode = function(ouvrir) { window.__menuPeriode = !!ouvrir; construireCarteStats(); renderSoumissions(); };
   window.toggleSerieStats = function(nom) { window.__statsSeries[nom] = !window.__statsSeries[nom]; construireCarteStats(); renderSoumissions(); };
 
-  const COULEUR_VUES = '#6d6df0', COULEUR_CLICS = '#34d399';
+  const COULEUR_VUES = '#6d6df0', COULEUR_CLICS = '#34d399', COULEUR_TEMPS = '#facc15';
+  // Durée lisible : « 2 min », « 45 s », « 2 min 30 s » ; « — » si aucune visite mesurée
+  const fmtDuree = ms => {
+    if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—';
+    const tot = Math.round(ms / 1000), m = Math.floor(tot / 60), sec = tot % 60;
+    if (m === 0) return `${sec} s`;
+    if (sec === 0) return `${m} min`;
+    return `${m} min ${sec} s`;
+  };
   const LIB_PERIODE = {
     fr: { '24h': '24 h', '6j': '6 j', '1sem': '1 semaine', '1mois': '1 mois' },
     en: { '24h': '24 h', '6j': '6 d', '1sem': '1 week', '1mois': '1 month' },
@@ -3632,9 +3650,9 @@
     const LOC = LOCALE_MAP[langue] || 'fr-FR';
     const fmtD = x => x.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     const L = ({
-      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR global', autre: 'Autre période', semaines: 'Semaines', mois: 'Mois', fermer: 'Fermer' },
-      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR overall', autre: 'Other period', semaines: 'Weeks', mois: 'Months', fermer: 'Close' },
-      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR global', autre: 'Otro periodo', semaines: 'Semanas', mois: 'Meses', fermer: 'Cerrar' },
+      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', temps: 'Temps moyen', ctr: 'CTR global', autre: 'Autre période', semaines: 'Semaines', mois: 'Mois', fermer: 'Fermer' },
+      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', temps: 'Average time', ctr: 'CTR overall', autre: 'Other period', semaines: 'Weeks', mois: 'Months', fermer: 'Close' },
+      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', temps: 'Tiempo medio', ctr: 'CTR global', autre: 'Otro periodo', semaines: 'Semanas', mois: 'Meses', fermer: 'Cerrar' },
     })[langue] || {};
     const sel = window.__statsSeries;
     const pct = (a, b) => b > 0 ? Math.round(((a - b) / b) * 100) : null;
@@ -3707,7 +3725,7 @@
       .pa-menu-titre{font-size:.75rem;color:#b5bac8;margin:6px 0}
       .pa-menu-grille{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
       .pa-menu-grille .pa-per{padding:6px 0;text-align:center}
-      .pa-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+      .pa-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
       .pa-card{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
       .pa-lab{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#b5bac8;margin-bottom:4px}
       .pa-chk{width:20px;height:20px;border-radius:5px;border:1.5px solid #4a4f5e;background:transparent;color:#13151a;font-size:.8rem;font-weight:800;cursor:pointer;padding:0;line-height:1}
@@ -3717,7 +3735,7 @@
       .pa-tend.up{background:rgba(52,211,153,.15);color:#34d399}.pa-tend.down{background:rgba(248,113,113,.15);color:#f87171}
       .pa-chart{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
       .pa-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
-      @media (max-width:640px){.pa-cards{grid-template-columns:1fr}.pa-menu-grille{grid-template-columns:repeat(4,1fr)}}
+      @media (max-width:640px){.pa-cards{grid-template-columns:repeat(2,1fr)}.pa-menu-grille{grid-template-columns:repeat(4,1fr)}}
     </style>
     <div class="pa-wrap">
       <div class="pa-title">${escHtmlStrict(L.titre)}</div>
@@ -3730,6 +3748,8 @@
         <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.ctr)}</span></div>
           <div style="display:flex;justify-content:space-between;align-items:flex-end">
             <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(pct(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, COULEUR_CLICS)}</div></div>
+        <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.temps)}</span></div>
+          <div class="pa-val">${fmtDuree(cur.tm)} ${badge(pct(cur.tm, prev.tm))}</div>${sparkSVG(serie.temps, COULEUR_TEMPS)}</div>
       </div>
       <div class="pa-chart">${chart}</div>
     </div>`;
@@ -3758,7 +3778,7 @@
         }
       } catch (e) { console.error('[stats]', e); }
       tous.push(...evts);
-      parOutil.set(id, totaux(evts, plage));
+      parOutil.set(id, totaux(evts, plage));  // inclut tm (temps moyen pondéré, ms) ou null
     }
     window.__statsOutils = parOutil;
     const serie = agreger(tous, plage);
@@ -3892,7 +3912,7 @@
     const correspond = (i, f) => f === 'tout' ? true
       : f === 'validation' ? (i.statut === 'pending' || i.statut === 'processing' || i.statut === 'relecture')
       : i.statut === f;
-    const LBL_VC = langue === 'en' ? { vues: 'Views', clics: 'Clicks' } : langue === 'es' ? { vues: 'Vistas', clics: 'Clics' } : { vues: 'Vues', clics: 'Clics' };
+    const LBL_VC = langue === 'en' ? { vues: 'Views', clics: 'Clicks', temps: 'Avg. time' } : langue === 'es' ? { vues: 'Vistas', clics: 'Clics', temps: 'Tiempo medio' } : { vues: 'Vues', clics: 'Clics', temps: 'Temps moyen' };
     const EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const CURSEUR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg>';
     const fmtK = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '').replace('.', langue === 'en' ? '.' : ',') + 'K' : String(n);
@@ -3903,13 +3923,19 @@
       const fond = k === 'vues' ? 'rgba(96,165,250,.16)' : 'rgba(52,211,153,.16)';
       return `<td style="background:${fond}"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:600">${k === 'vues' ? EYE : CURSEUR}${fmtK(st[k])}</span></td>`;
     };
+    const cellTemps = it => {
+      const st = statOf(it);
+      if (!st) return '<td>—</td>';
+      return `<td style="background:rgba(250,204,21,.16)"><span style="font-weight:600">${fmtDuree(st.tm)}</span></td>`;
+    };
     const tri = window.__triSoum || { col: null, dir: -1 };
     const flecheTri = k => `<span style="opacity:${tri.col === k ? 1 : .35};font-size:10px;margin-left:4px">${tri.col === k && tri.dir === 1 ? '▲' : '▼'}</span>`;
     const visibles = items
       .filter(i => correspond(i, filtreSoum))
       .sort((a, b) => (cat(a) === 'action' ? 0 : 1) - (cat(b) === 'action' ? 0 : 1) || (dateMsOf(b.date) - dateMsOf(a.date)));
     if (tri.col) {
-      const val = it => { const st = statOf(it); return st ? st[tri.col] : -1; };
+      const cle = tri.col === 'temps' ? 'tm' : tri.col;
+      const val = it => { const st = statOf(it); const v = st ? st[cle] : null; return v === null || v === undefined ? -1 : v; };
       visibles.sort((a, b) => (val(a) - val(b)) * tri.dir);
     }
 
@@ -3933,7 +3959,7 @@
         <td class="hide-m">${escHtml(labelCat(it.categorie))}</td>
         <td class="hide-m">${date}</td>
         <td><span class="suivi-pill ${tint(it)}">${libelle(it)}</span></td>
-        ${cellVC(it, 'vues')}${cellVC(it, 'clics')}
+        ${cellVC(it, 'vues')}${cellVC(it, 'clics')}${cellTemps(it)}
         <td>${action(it)}</td>
       </tr>`;
     }).join('');
@@ -3950,7 +3976,7 @@
       </div>
       <div class="suivi-wrap">
         <table class="suivi-table">
-          <thead><tr><th>${T.type}</th><th>${T.titre}</th><th class="hide-m">${T.plan}</th><th class="hide-m">${T.cat}</th><th class="hide-m">${T.date}</th><th>${T.statut}</th><th onclick="setTriSoum('vues')" style="cursor:pointer">${LBL_VC.vues}${flecheTri('vues')}</th><th onclick="setTriSoum('clics')" style="cursor:pointer">${LBL_VC.clics}${flecheTri('clics')}</th><th>${T.action}</th></tr></thead>
+          <thead><tr><th>${T.type}</th><th>${T.titre}</th><th class="hide-m">${T.plan}</th><th class="hide-m">${T.cat}</th><th class="hide-m">${T.date}</th><th>${T.statut}</th><th onclick="setTriSoum('vues')" style="cursor:pointer">${LBL_VC.vues}${flecheTri('vues')}</th><th onclick="setTriSoum('clics')" style="cursor:pointer">${LBL_VC.clics}${flecheTri('clics')}</th><th onclick="setTriSoum('temps')" style="cursor:pointer">${LBL_VC.temps}${flecheTri('temps')}</th><th>${T.action}</th></tr></thead>
           <tbody>${lignes}</tbody>
         </table>
       </div>`;
