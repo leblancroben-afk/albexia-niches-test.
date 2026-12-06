@@ -3174,7 +3174,8 @@
       .suivi-table th{text-align:left;font-weight:600;opacity:.6;padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.08);font-size:12px}
       .suivi-table td{padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.05);vertical-align:middle}
       .suivi-table th[onclick]:hover{color:var(--text)}
-      .up-card{background:#fff;border:1px solid var(--border, #e5e0d6);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+      .up-card{position:relative;margin-top:12px;background:#fff;border:1px solid var(--border, #e5e0d6);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+      .up-onglet{position:absolute;top:-11px;left:14px;background:#2563eb;color:#fff;border-radius:6px;padding:3px 10px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
       .up-titre{font-family:var(--serif, Georgia, serif);font-size:1.15rem;font-weight:600}
       .up-sous{font-size:.8rem;color:var(--muted, #6b6b6b)}
       .up-table{display:flex;flex-direction:column;gap:6px}
@@ -3486,9 +3487,10 @@
     }).join('');
     zone.style.display = '';
     zone.innerHTML = `<div class="up-card">
+        <span class="up-onglet">Upgrade</span>
         <div class="up-entete">
           <div>
-            <div class="up-titre">Upgrade vers Featured</div>
+            <div class="up-titre">Starter vers Featured</div>
             <div class="up-sous">Prix Featured : <s>${FEATURED_PRIX_ORIGINE} $</s></div>
           </div>
           <span class="up-promo">-${UPGRADE_POURCENT_DIFF}% · ${UPGRADE_PRIX_BASE} $</span>
