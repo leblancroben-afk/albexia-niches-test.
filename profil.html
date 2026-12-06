@@ -3493,8 +3493,7 @@
         : `${joursPerdus} jour${joursPerdus > 1 ? 's' : ''} Starter restant${joursPerdus > 1 ? 's' : ''} perdu${joursPerdus > 1 ? 's' : ''}`;
       return `<label class="up-ligne ${coche ? 'on' : ''}">
           <input type="checkbox" ${coche ? 'checked' : ''} onchange="toggleUpgradeOutil('${id}')">
-          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}
-            <small class="up-perte">${libellePerte}</small></span>
+          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}</span>
           <span class="up-prix">${fmt(prixLigne)} $${coche && remise > 0 ? ` <span class="up-badge">-${remise}%</span>` : ''}</span>
         </label>`;
     }).join('');
@@ -3511,7 +3510,7 @@
         <div class="up-table">${lignes}</div>
         <div class="up-info">
           <div><b>Starter</b> : 6 mois · <b>Featured</b> : 12 mois · paiement unique.</div>
-          <div class="up-alerte">Le passage à Featured démarre une nouvelle période de 12 mois à la date du paiement. Les mois Starter restants sont perdus.</div>
+          <div>Le passage au niveau supérieur démarre un nouveau cycle de 12 mois à la date du paiement. Votre Starter actuel prend fin à cette date.</div>
           <div>Au renouvellement, le prix revient au tarif normal. La remise de -10 % par outil est conservée.</div>
         </div>
         <div class="up-resume">
