@@ -3532,10 +3532,10 @@
     if (btn && n === 1) btn.addEventListener('click', e => lancerUpgradeFeatured([...sel][0], e.currentTarget));
   }
 
-  // ── Booster : mise en avant dans la rotation du hero (emplacement réservé aux outils boostés)
-  // Prix mensuel à confirmer : tant qu'il est null, le bouton reste désactivé.
-  const BOOST_PRIX_MOIS = null;
-  const BOOST_MOIS_MAX = 12;
+  // ── Booster : mise en avant dans la rotation du hero, réservée aux outils Featured
+  // Tarifs par durée (en $) ; la remise est calculée par rapport à 7 $ par mois
+  const BOOST_PRIX_MOIS = 7;
+  const BOOST_TARIFS = { 1: 7, 3: 18, 6: 30, 12: 50 };
   window.__boost = window.__boost || { outil: null, mois: 1 };
   window.setBoostOutil = function(id) { window.__boost.outil = id; majBoost(); };
   window.setBoostMois = function(m) { window.__boost.mois = Number(m) || 1; majBoost(); };
@@ -3543,28 +3543,41 @@
     const zone = document.getElementById('settings-boost');
     if (!zone) return;
     const maintenant = new Date();
-    const payes = (userSoumissions || []).filter(s =>
-      (s.tier_demande === 'starter' || s.tier_demande === 'featured') && s.payment_status === 'paye' && s.outil_id &&
+    const featured = (userSoumissions || []).filter(s =>
+      s.tier_demande === 'featured' && s.payment_status === 'paye' && s.outil_id &&
       s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
-    if (!payes.length) { zone.style.display = 'none'; zone.innerHTML = ''; return; }
-    if (!payes.some(s => String(s.outil_id) === String(window.__boost.outil))) window.__boost.outil = String(payes[0].outil_id);
+    if (!featured.length) {
+      // Pas de Featured : le boost n'est pas accessible
+      zone.style.display = '';
+      zone.innerHTML = `<div class="up-card boost-card">
+          <span class="up-onglet boost-onglet">Booster</span>
+          <div class="up-titre">Booster un outil</div>
+          <div class="up-sous">Le boost est réservé aux outils Featured. Passez d'abord un outil à Featured, puis boostez-le.</div>
+        </div>`;
+      return;
+    }
+    if (!featured.some(s => String(s.outil_id) === String(window.__boost.outil))) window.__boost.outil = String(featured[0].outil_id);
     const choix = window.__boost.outil;
-    const mois = window.__boost.mois;
-    const options = payes.map(s => `<option value="${escHtmlStrict(String(s.outil_id))}" ${String(s.outil_id) === choix ? 'selected' : ''}>${escHtmlStrict(s.nom_outil || 'Outil')}</option>`).join('');
-    const moisOpts = Array.from({ length: BOOST_MOIS_MAX }, (_, k) => k + 1)
-      .map(m => `<option value="${m}" ${m === mois ? 'selected' : ''}>${m} mois</option>`).join('');
-    const prix = BOOST_PRIX_MOIS === null ? 'Prix à confirmer' : (BOOST_PRIX_MOIS * mois).toFixed(2).replace('.', ',') + ' $';
+    const mois = window.__boost.mois in BOOST_TARIFS ? window.__boost.mois : 1;
+    const prix = BOOST_TARIFS[mois];
+    const sansRemise = BOOST_PRIX_MOIS * mois;
+    const remise = Math.round((1 - prix / sansRemise) * 100);
+    const options = featured.map(s => `<option value="${escHtmlStrict(String(s.outil_id))}" ${String(s.outil_id) === choix ? 'selected' : ''}>${escHtmlStrict(s.nom_outil || 'Outil')}</option>`).join('');
+    const moisOpts = Object.keys(BOOST_TARIFS).map(m => `<option value="${m}" ${Number(m) === mois ? 'selected' : ''}>${m} mois</option>`).join('');
     zone.style.display = '';
     zone.innerHTML = `<div class="up-card boost-card">
         <span class="up-onglet boost-onglet">Booster</span>
         <div class="up-titre">Booster un outil</div>
-        <div class="up-sous">Votre outil apparaît dans la rotation du hero, sur un emplacement réservé aux outils boostés.</div>
+        <div class="up-sous">Mise en avant dans la rotation du hero, sur un emplacement réservé aux outils boostés.</div>
         <label class="boost-champ">Outil
           <select onchange="setBoostOutil(this.value)">${options}</select></label>
         <label class="boost-champ">Durée
           <select onchange="setBoostMois(this.value)">${moisOpts}</select></label>
-        <div class="up-resume"><span>${mois} mois</span><b>${prix}</b></div>
-        <button type="button" class="up-btn boost-btn" ${BOOST_PRIX_MOIS === null ? 'disabled' : ''}>Booster</button>
+        <div class="up-resume">
+          <span>${mois} mois${remise > 0 ? ` · -${remise}%` : ''}${remise > 0 ? `<br><small>au lieu de ${sansRemise} $</small>` : ''}</span>
+          <b>${prix} $</b>
+        </div>
+        <button type="button" class="up-btn boost-btn" disabled>Booster · paiement bientôt disponible</button>
       </div>`;
   }
 
