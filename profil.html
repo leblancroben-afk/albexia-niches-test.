@@ -2355,6 +2355,7 @@
   };
 </script>
 <script type="module">
+  import { db, collection, getDocs } from './js/firebase-config.js';
   import { loginWithGoogle, loginWithEmail, registerWithEmail, logout, watchAuthState }
     from './js/auth.js';
   import { afficherCartesPlans, PLANS_PAYANTS_OUVERTS } from './js/plans-cards.js';
@@ -3491,21 +3492,118 @@
     majIndicateurs();
   }
 
-  // ── Performance & Analytiques (outils) : 7j / 30j / 90j, tendances vs période précédente.
-  // Les données sont calculées une fois ; les cases Vues / Clics ne refont que l'affichage.
-  window.__statsPeriode = window.__statsPeriode || 30;
+  // ══ Plages & agrégation — tout en UTC (même convention que le Worker : jour = AAAA-MM-JJ UTC) ══
+  const MS_HEURE = 3600000, MS_JOUR = 86400000;
+  const PERIODES_RAPIDES = [
+    { id: '24h', type: 'heures', n: 24 }, { id: '6j', type: 'jours', n: 6 },
+    { id: '1sem', type: 'jours', n: 7 }, { id: '1mois', type: 'mois', n: 1 },
+  ];
+  const PERIODES_AUTRES = [
+    ...[2, 3, 4].map(n => ({ id: `${n}sem`, type: 'semaines', n })),
+    ...Array.from({ length: 11 }, (_, k) => ({ id: `${k + 2}mois`, type: 'mois', n: k + 2 })),
+  ];
+  const debutJour = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const ajouterJours = (d, n) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n));
+  const retirerMois = (d, n) => {
+    const jour = d.getUTCDate();
+    const cible = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - n, 1));
+    const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth(), Math.min(jour, dernier)));
+  };
+  const joursEntre = (a, b) => Math.round((debutJour(b) - debutJour(a)) / MS_JOUR);
+  const granulariteDe = p => p.type === 'heures' ? 'heure' : p.type === 'jours' ? 'jour'
+    : p.type === 'semaines' ? 'semaine' : (p.n === 1 ? 'jour' : p.n <= 3 ? 'semaine' : 'mois');
+  function plageDepuis(p, maintenant = new Date()) {
+    const granularite = granulariteDe(p);
+    if (p.type === 'heures') return { debut: new Date(maintenant.getTime() - 24 * MS_HEURE), fin: new Date(maintenant), granularite };
+    const aujourdhui = debutJour(maintenant);
+    if (p.type === 'jours') return { debut: ajouterJours(aujourdhui, -(p.n - 1)), fin: aujourdhui, granularite };
+    if (p.type === 'semaines') return { debut: ajouterJours(aujourdhui, -(p.n * 7 - 1)), fin: aujourdhui, granularite };
+    return { debut: retirerMois(aujourdhui, p.n), fin: aujourdhui, granularite };
+  }
+  function plagePrecedente(pl) {
+    if (pl.granularite === 'heure') return { debut: new Date(pl.debut.getTime() - 24 * MS_HEURE), fin: new Date(pl.debut), granularite: 'heure' };
+    const span = joursEntre(pl.debut, pl.fin) + 1;
+    return { debut: ajouterJours(pl.debut, -span), fin: ajouterJours(pl.debut, -1), granularite: pl.granularite };
+  }
+  function seauxDe(pl) {
+    const g = pl.granularite, out = [];
+    if (g === 'heure') {
+      const h0 = new Date(pl.debut); h0.setUTCMinutes(0, 0, 0);
+      for (let i = 0; i < 24; i++) { const d = new Date(h0.getTime() + i * MS_HEURE); out.push({ debut: d, label: `${String(d.getUTCHours()).padStart(2, '0')}:00` }); }
+      return out;
+    }
+    if (g === 'jour') { const n = joursEntre(pl.debut, pl.fin) + 1; for (let i = 0; i < n; i++) out.push({ debut: ajouterJours(pl.debut, i) }); return out; }
+    if (g === 'semaine') { const n = Math.ceil((joursEntre(pl.debut, pl.fin) + 1) / 7); for (let i = 0; i < n; i++) out.push({ debut: ajouterJours(pl.debut, i * 7) }); return out; }
+    let d = new Date(Date.UTC(pl.debut.getUTCFullYear(), pl.debut.getUTCMonth(), 1));
+    while (d <= pl.fin) { out.push({ debut: new Date(d) }); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); }
+    return out;
+  }
+  function indexSeau(date, pl, liste) {
+    if (pl.granularite === 'heure') { const i = Math.floor((date - liste[0].debut) / MS_HEURE); return i >= 0 && i < liste.length ? i : -1; }
+    if (pl.granularite === 'mois') {
+      const i = (date.getUTCFullYear() - liste[0].debut.getUTCFullYear()) * 12 + (date.getUTCMonth() - liste[0].debut.getUTCMonth());
+      return i >= 0 && i < liste.length ? i : -1;
+    }
+    const off = joursEntre(liste[0].debut, date);
+    if (off < 0) return -1;
+    const i = pl.granularite === 'semaine' ? Math.floor(off / 7) : off;
+    return i < liste.length ? i : -1;
+  }
+  const dansPlage = (e, pl) => pl.granularite === 'heure'
+    ? (e.date >= pl.debut && e.date <= pl.fin)
+    : (debutJour(e.date) >= pl.debut && debutJour(e.date) <= pl.fin);
+  function agreger(evts, pl) {
+    const liste = seauxDe(pl);
+    const vues = new Array(liste.length).fill(0), clics = new Array(liste.length).fill(0);
+    for (const e of evts) {
+      if (!dansPlage(e, pl)) continue;
+      const i = indexSeau(e.date, pl, liste);
+      if (i < 0) continue;
+      vues[i] += e.vues || 0; clics[i] += e.clics || 0;
+    }
+    return { labels: liste.map(x => x.label), debuts: liste.map(x => x.debut), vues, clics };
+  }
+  function graduationsDe(pl, nb) {
+    const idx = [...Array(nb).keys()];
+    if (pl.granularite === 'heure') return [0, 6, 12, 18, 23].filter(i => i < nb);
+    if (pl.granularite === 'jour') return nb <= 7 ? idx : idx.filter(i => i % 7 === 0 || i === nb - 1);
+    if (pl.granularite === 'semaine') return nb <= 4 ? idx : idx.filter(i => i % 2 === 0 || i === nb - 1);
+    return idx;
+  }
+  const totaux = (evts, pl) => evts.filter(e => dansPlage(e, pl))
+    .reduce((acc, e) => ({ vues: acc.vues + e.vues, clics: acc.clics + e.clics }), { vues: 0, clics: 0 });
+  // Docs journaliers AAAA-MM-JJ (UTC) -> événements
+  const evenementsJours = jours => jours.map(j => {
+    const [y, m, d] = String(j.jour).split('-').map(Number);
+    return { date: new Date(Date.UTC(y, m - 1, d, 12)), vues: j.vues || 0, clics: j.clics || 0 };
+  });
+  // Docs horaires AAAA-MM-JJ-HH (UTC) -> événements
+  const evenementsHeures = docs => docs.map(j => {
+    const [y, m, d, h] = String(j.key).split('-').map(Number);
+    return { date: new Date(Date.UTC(y, m - 1, d, h)), vues: j.vues || 0, clics: j.clics || 0 };
+  });
+
+  // ── Performance & Analytiques (outils)
+  window.__periode = window.__periode || PERIODES_RAPIDES.find(p => p.id === '1mois');
   window.__statsSeries = window.__statsSeries || { vues: true, clics: true };
-  window.setPeriodeStats = function(p) { window.__statsPeriode = p; renderStatistiques(); };
-  window.toggleSerieStats = function(nom) {
-    window.__statsSeries[nom] = !window.__statsSeries[nom];
-    construireCarteStats();
-    renderSoumissions();
+  window.__menuPeriode = window.__menuPeriode || false;
+  window.setPeriodeStats = function(id) {
+    const p = [...PERIODES_RAPIDES, ...PERIODES_AUTRES].find(x => x.id === id);
+    if (!p) return;
+    window.__periode = p; window.__menuPeriode = false;
+    renderStatistiques();
+  };
+  window.ouvrirMenuPeriode = function(ouvrir) { window.__menuPeriode = !!ouvrir; construireCarteStats(); renderSoumissions(); };
+  window.toggleSerieStats = function(nom) { window.__statsSeries[nom] = !window.__statsSeries[nom]; construireCarteStats(); renderSoumissions(); };
+
+  const COULEUR_VUES = '#6d6df0', COULEUR_CLICS = '#34d399';
+  const LIB_PERIODE = {
+    fr: { '24h': '24 h', '6j': '6 j', '1sem': '1 semaine', '1mois': '1 mois' },
+    en: { '24h': '24 h', '6j': '6 d', '1sem': '1 week', '1mois': '1 month' },
+    es: { '24h': '24 h', '6j': '6 d', '1sem': '1 semana', '1mois': '1 mes' },
   };
 
-  function dateKey(joursAvant) {
-    const d = new Date(); d.setDate(d.getDate() - joursAvant);
-    return d.toISOString().slice(0, 10);
-  }
   function sparkSVG(valeurs, couleur) {
     const max = Math.max(1, ...valeurs), n = valeurs.length, W = 180, H = 46;
     const pts = valeurs.map((v, i) => `${(i / Math.max(1, n - 1)) * W},${H - (v / max) * (H - 4) - 2}`);
@@ -3525,56 +3623,57 @@
       <circle cx="50" cy="50" r="3.5" fill="#e8eaf0"/></svg>`;
   }
 
-  const COULEUR_VUES = '#6d6df0', COULEUR_CLICS = '#34d399';
-
-  // Construit le HTML de la carte à partir de window.__statsData (sans nouvel appel réseau)
   function construireCarteStats() {
     const D = window.__statsData;
     if (!D) { window.__statsCard = ''; return; }
-    const { P, vuesJ, clicsJ, cles } = D;
+    const { plage, serie, cur, prev, periode } = D;
     const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
     const LOC = LOCALE_MAP[langue] || 'fr-FR';
+    const fmtD = x => x.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     const L = ({
-      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR global',
-            note: 'Vues : ouvertures de fiche. Clics : clics sur « Visiter le site ». Tendance vs période précédente.' },
-      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR overall',
-            note: 'Views: tool page openings. Clicks: “Visit website” clicks. Trend vs previous period.' },
-      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR global',
-            note: 'Vistas: aperturas de ficha. Clics: clics en « Visitar el sitio ». Tendencia vs periodo anterior.' },
+      fr: { titre: 'Performance & Analytiques', vues: 'Vues', clics: 'Clics vers le site', ctr: 'CTR global', autre: 'Autre période', semaines: 'Semaines', mois: 'Mois', fermer: 'Fermer' },
+      en: { titre: 'Performance & Analytics', vues: 'Views', clics: 'Clicks to site', ctr: 'CTR overall', autre: 'Other period', semaines: 'Weeks', mois: 'Months', fermer: 'Close' },
+      es: { titre: 'Rendimiento y analítica', vues: 'Vistas', clics: 'Clics al sitio', ctr: 'CTR global', autre: 'Otro periodo', semaines: 'Semanas', mois: 'Meses', fermer: 'Cerrar' },
     })[langue] || {};
     const sel = window.__statsSeries;
-    const sum = a => a.reduce((x, y) => x + y, 0);
-    const vCur = sum(vuesJ.slice(P)), vPrev = sum(vuesJ.slice(0, P));
-    const cCur = sum(clicsJ.slice(P)), cPrev = sum(clicsJ.slice(0, P));
-    const ctrCur = vCur ? (cCur / vCur) * 100 : 0;
-    const ctrPrev = vPrev ? (cPrev / vPrev) * 100 : 0;
-    const tendance = (cur, prev) => prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
+    const pct = (a, b) => b > 0 ? Math.round(((a - b) / b) * 100) : null;
     const badge = t => t === null ? '' : `<span class="pa-tend ${t >= 0 ? 'up' : 'down'}">${t >= 0 ? '+' : ''}${t}%</span>`;
     const fmt = n => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : n >= 1000 ? (n / 1000).toFixed(2).replace(/\.?0+$/, '') + 'k' : String(n);
-    const courbeCles = cles.slice(P);
-    const dLab = c => new Date(c + 'T00:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+    const ctrCur = cur.vues ? (cur.clics / cur.vues) * 100 : 0;
+    const ctrPrev = prev.vues ? (prev.clics / prev.vues) * 100 : 0;
+    const n = serie.vues.length;
 
-    // Graphique : séries cochées
+    const W = 600, H = 210, padL = 40, padB = 30, padT = 12, padR = 10;
     const series = [
-      sel.vues && { nom: 'vues', label: L.vues, c: COULEUR_VUES, data: vuesJ.slice(P) },
-      sel.clics && { nom: 'clics', label: L.clics, c: COULEUR_CLICS, data: clicsJ.slice(P) },
+      sel.vues && { nom: 'vues', c: COULEUR_VUES, data: serie.vues },
+      sel.clics && { nom: 'clics', c: COULEUR_CLICS, data: serie.clics },
     ].filter(Boolean);
-    const W = 600, H = 200, padL = 36, padB = 26;
     const max = Math.max(1, ...series.flatMap(x => x.data));
-    const px = i => padL + (i / Math.max(1, P - 1)) * (W - padL - 8);
-    const py = v => H - padB - (v / max) * (H - padB - 14);
-    const grille = [0, 0.5, 1].map(f => { const v = Math.round(max * f), y = py(v);
-      return `<line x1="${padL}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="#2a2e38"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8b90a0" font-size="11">${v}</text>`; }).join('');
-    const ticks = [0, Math.floor((P - 1) / 2), P - 1].map(i => `<text x="${px(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === P - 1 ? 'end' : 'middle'}" fill="#8b90a0" font-size="11">${dLab(courbeCles[i])}</text>`).join('');
-    const lignesSVG = series.map(x => {
-      const pts = x.data.map((v, i) => `${px(i)},${py(v)}`).join(' ');
+    const xs = i => n <= 1 ? padL : padL + (i / (n - 1)) * (W - padL - padR);
+    const ys = v => H - padB - (v / max) * (H - padB - padT);
+    const grille = [0, 0.5, 1].map(f => { const v = Math.round(max * f), y = ys(v);
+      return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#2a2e38"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8b90a0" font-size="11">${v}</text>`; }).join('');
+    const defs = series.map(x => `<linearGradient id="pa-g-${x.nom}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${x.c}" stop-opacity=".45"/><stop offset="1" stop-color="${x.c}" stop-opacity=".04"/></linearGradient>`).join('');
+    const base = H - padB;
+    // Aires remplies (pas de vide) ; clics dessinés en dernier pour passer au-dessus des vues
+    const aires = series.map(x => {
+      const pts = x.data.map((v, i) => `${xs(i)},${ys(v)}`).join(' ');
+      return `<polygon points="${xs(0)},${base} ${pts} ${xs(n - 1)},${base}" fill="url(#pa-g-${x.nom})"/>`;
+    }).join('');
+    const traits = series.map(x => {
+      const pts = x.data.map((v, i) => `${xs(i)},${ys(v)}`).join(' ');
       return `<polyline points="${pts}" fill="none" stroke="${x.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
     }).join('');
+    const axe = graduationsDe(plage, n).map(i => {
+      const b = serie.debuts[i];
+      const lab = plage.granularite === 'heure' ? serie.labels[i]
+        : plage.granularite === 'mois' ? b.toLocaleDateString(LOC, { month: 'short', year: '2-digit', timeZone: 'UTC' })
+        : b.toLocaleDateString(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+      return `<text x="${xs(i)}" y="${H - 8}" text-anchor="${anchor}" fill="#8b90a0" font-size="11">${lab}</text>`;
+    }).join('');
     const chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" aria-hidden="true">
-        ${grille}${lignesSVG}${ticks}</svg>`;
-    const legende = series.length
-      ? series.map(x => `<span class="pa-leg"><span class="pa-dot" style="background:${x.c}"></span>${escHtmlStrict(x.label)}</span>`).join('')
-      : `<span class="pa-leg" style="color:#8b90a0">—</span>`;
+        <defs>${defs}</defs>${grille}${aires}${traits}${axe}</svg>`;
 
     const carte = (nom, titre, valeur, badgeHTML, couleur, spark) => `
         <div class="pa-card">
@@ -3585,13 +3684,28 @@
           <div class="pa-val">${valeur} ${badgeHTML}</div>${spark}
         </div>`;
 
-    const boutons = [7, 30, 90].map(p => `<button class="pa-per ${p === P ? 'on' : ''}" onclick="setPeriodeStats(${p})">${p}j</button>`).join('');
+    const rapides = PERIODES_RAPIDES.map(p => `<button class="pa-per ${p.id === periode.id ? 'on' : ''}" onclick="setPeriodeStats('${p.id}')">${escHtmlStrict((LIB_PERIODE[langue] || LIB_PERIODE.fr)[p.id])}</button>`).join('');
+    const autreActif = !PERIODES_RAPIDES.some(p => p.id === periode.id);
+    const boutonAutre = `<button class="pa-per ${autreActif ? 'on' : ''}" onclick="ouvrirMenuPeriode(${!window.__menuPeriode})">${L.autre} ▾</button>`;
+    const grilleMenu = type => PERIODES_AUTRES.filter(p => p.type === type).map(p =>
+      `<button class="pa-per ${p.id === periode.id ? 'on' : ''}" onclick="setPeriodeStats('${p.id}')">${p.n}</button>`).join('');
+    const menu = window.__menuPeriode ? `<div class="pa-menu">
+        <div class="pa-menu-titre">${L.semaines}</div><div class="pa-menu-grille">${grilleMenu('semaines')}</div>
+        <div class="pa-menu-titre">${L.mois}</div><div class="pa-menu-grille">${grilleMenu('mois')}</div>
+        <button class="pa-per" onclick="ouvrirMenuPeriode(false)">${L.fermer}</button>
+      </div>` : '';
+
     window.__statsCard = `<style>
-      .pa-wrap{background:#13151a;color:#e8eaf0;border-radius:14px;padding:16px;margin-bottom:16px}
-      .pa-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-      .pa-title{font-family:var(--serif, Georgia, serif);font-size:1.2rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-      .pa-per{background:#1b1e25;border:1px solid #2a2e38;color:#8b90a0;border-radius:8px;padding:6px 12px;font-size:.8rem;cursor:pointer}
+      .pa-wrap{background:#13151a;color:#e8eaf0;border-radius:14px;padding:16px;margin-bottom:16px;position:relative}
+      .pa-title{font-family:var(--serif, Georgia, serif);font-size:1.2rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;margin-bottom:10px}
+      .pa-sub{font-size:.75rem;color:#8b90a0;margin:8px 0 12px}
+      .pa-per{background:#1b1e25;border:1px solid #2a2e38;color:#8b90a0;border-radius:8px;padding:6px 10px;font-size:.78rem;cursor:pointer;white-space:nowrap}
       .pa-per.on{background:#e8eaf0;color:#13151a;border-color:#e8eaf0}
+      .pa-periodes{display:flex;gap:6px;flex-wrap:wrap}
+      .pa-menu{position:absolute;right:12px;top:110px;z-index:5;background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px;width:min(300px,90%);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+      .pa-menu-titre{font-size:.75rem;color:#b5bac8;margin:6px 0}
+      .pa-menu-grille{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+      .pa-menu-grille .pa-per{padding:6px 0;text-align:center}
       .pa-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
       .pa-card{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
       .pa-lab{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#b5bac8;margin-bottom:4px}
@@ -3601,73 +3715,54 @@
       .pa-tend{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 7px}
       .pa-tend.up{background:rgba(52,211,153,.15);color:#34d399}.pa-tend.down{background:rgba(248,113,113,.15);color:#f87171}
       .pa-chart{background:#1b1e25;border:1px solid #2a2e38;border-radius:12px;padding:12px}
-      .pa-chart-lab{font-size:.8rem;color:#b5bac8;margin-bottom:6px;display:flex;gap:14px;flex-wrap:wrap}
-      .pa-leg{display:inline-flex;align-items:center;gap:6px}
-      .pa-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-      .pa-note{font-size:.72rem;color:#8b90a0;margin:10px 0 0}
-      @media (max-width:640px){.pa-cards{grid-template-columns:1fr}}
+      .pa-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+      @media (max-width:640px){.pa-cards{grid-template-columns:1fr}.pa-menu-grille{grid-template-columns:repeat(4,1fr)}}
     </style>
     <div class="pa-wrap">
-      <div class="pa-head"><div class="pa-title">${escHtmlStrict(L.titre)}</div><div>${boutons}</div></div>
+      <div class="pa-title">${escHtmlStrict(L.titre)}</div>
+      <div class="pa-periodes">${rapides}${boutonAutre}</div>
+      <div class="pa-sub">${fmtD(plage.debut)} → ${fmtD(plage.fin)} (UTC)</div>
+      ${menu}
       <div class="pa-cards">
-        ${carte('vues', L.vues, fmt(vCur), badge(tendance(vCur, vPrev)), COULEUR_VUES, sparkSVG(vuesJ.slice(P), COULEUR_VUES))}
-        ${carte('clics', L.clics, fmt(cCur), badge(tendance(cCur, cPrev)), COULEUR_CLICS, sparkSVG(clicsJ.slice(P), COULEUR_CLICS))}
+        ${carte('vues', L.vues, fmt(cur.vues), badge(pct(cur.vues, prev.vues)), COULEUR_VUES, sparkSVG(serie.vues, COULEUR_VUES))}
+        ${carte('clics', L.clics, fmt(cur.clics), badge(pct(cur.clics, prev.clics)), COULEUR_CLICS, sparkSVG(serie.clics, COULEUR_CLICS))}
         <div class="pa-card"><div class="pa-lab"><span>${escHtmlStrict(L.ctr)}</span></div>
           <div style="display:flex;justify-content:space-between;align-items:flex-end">
-            <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(tendance(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, COULEUR_CLICS)}</div></div>
+            <div><div class="pa-val">${ctrCur.toFixed(1)}% ${badge(pct(ctrCur, ctrPrev))}</div></div>${jaugeSVG(ctrCur, COULEUR_CLICS)}</div></div>
       </div>
-      <div class="pa-chart">
-        ${chart}
-      </div>
+      <div class="pa-chart">${chart}</div>
     </div>`;
   }
 
   async function renderStatistiques() {
-    const P = window.__statsPeriode;
+    const periode = window.__periode;
+    const plage = plageDepuis(periode, new Date());
+    const prevPl = plagePrecedente(plage);
+    const span = joursEntre(prevPl.debut, plage.fin) + 2;
     const outils = [...new Map((userSoumissions || []).filter(s => s.outil_id)
       .map(s => [String(s.outil_id), s])).values()];
-    if (!outils.length) {
-      window.__statsData = null; window.__statsCard = ''; window.__statsOutils = new Map();
-      renderSoumissions(); return;
-    }
-    const cles = Array.from({ length: 2 * P }, (_, k) => dateKey(2 * P - 1 - k));
-    const idx = new Map(cles.map((c, k) => [c, k]));
-    const vuesJ = new Array(2 * P).fill(0), clicsJ = new Array(2 * P).fill(0);
     const parOutil = new Map();
-    const resultats = await Promise.all(outils.map(s =>
-      getStatsOutil(s.outil_id, 2 * P).catch(e => { console.error('[stats]', e); return []; })
-        .then(jours => [String(s.outil_id), jours])));
-    for (const [id, jours] of resultats) {
-      let vc = 0, cc = 0;
-      for (const j of jours) {
-        const k = idx.get(j.jour);
-        if (k === undefined) continue;
-        vuesJ[k] += j.vues || 0; clicsJ[k] += j.clics || 0;
-        if (k >= P) { vc += j.vues || 0; cc += j.clics || 0; }
-      }
-      parOutil.set(id, { vues: vc, clics: cc });
+    const tous = [];
+    for (const s of outils) {
+      const id = String(s.outil_id);
+      let evts = [];
+      try {
+        if (plage.granularite === 'heure') {
+          // Compteurs horaires : stats_outils/{id}/heures/AAAA-MM-JJ-HH (écrits par le Worker)
+          const snap = await getDocs(collection(db, 'stats_outils', id, 'heures'));
+          evts = evenementsHeures(snap.docs.map(d => ({ key: d.id, ...d.data() })));
+        } else {
+          evts = evenementsJours(await getStatsOutil(id, Math.max(span, 2)));
+        }
+      } catch (e) { console.error('[stats]', e); }
+      tous.push(...evts);
+      parOutil.set(id, totaux(evts, plage));
     }
     window.__statsOutils = parOutil;
-    window.__statsData = { P, vuesJ, clicsJ, cles };
+    const serie = agreger(tous, plage);
+    window.__statsData = { periode, plage, serie, cur: totaux(tous, plage), prev: totaux(tous, prevPl) };
     construireCarteStats();
     renderSoumissions();
-  }
-
-  window.setTriSoum = function(col) {
-    const t = window.__triSoum || { col: null, dir: -1 };
-    window.__triSoum = t.col === col ? { col, dir: -t.dir } : { col, dir: -1 };
-    renderSoumissions();
-  };
-  const CAT_LIBELLES = {
-    'ecriture-creative': 'Écriture créative', 'video-et-animation': 'Vidéo et animation', 'contenu': 'Contenu',
-    'productivite': 'Productivité', 'developpement': 'Développement', 'education': 'Éducation', 'musique': 'Musique',
-    'design': 'Design', 'marketing': 'Marketing', 'recherche': 'Recherche', 'image': 'Image', 'audio': 'Audio'
-  };
-  function labelCat(slug) {
-    if (!slug) return '';
-    if (CAT_LIBELLES[slug]) return CAT_LIBELLES[slug];
-    const t = String(slug).replace(/[-_]+/g, ' ').trim();
-    return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
   // Date de création : accepte Timestamp Firestore ({seconds}), Timestamp (toDate), chaîne ISO ou Date.
