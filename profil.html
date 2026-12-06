@@ -3767,6 +3767,29 @@
     renderSoumissions();
   }
 
+  window.setTriSoum = function(col) {
+    const t = window.__triSoum || { col: null, dir: -1 };
+    window.__triSoum = t.col === col ? { col, dir: -t.dir } : { col, dir: -1 };
+    renderSoumissions();
+  };
+  const CAT_LIBELLES = {
+    'ecriture-creative': 'Écriture créative', 'video-et-animation': 'Vidéo et animation', 'contenu': 'Contenu',
+    'productivite': 'Productivité', 'developpement': 'Développement', 'education': 'Éducation', 'musique': 'Musique',
+    'design': 'Design', 'marketing': 'Marketing', 'recherche': 'Recherche', 'image': 'Image', 'audio': 'Audio'
+  };
+  function labelCat(slug) {
+    if (!slug) return '';
+    if (CAT_LIBELLES[slug]) return CAT_LIBELLES[slug];
+    const t = String(slug).replace(/[-_]+/g, ' ').trim();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  // Slug d'URL côté client (utilisé par les soumissions et la revendication)
+  function slugifyClient(str) {
+    return String(str || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  }
+
   // Date de création : accepte Timestamp Firestore ({seconds}), Timestamp (toDate), chaîne ISO ou Date.
   function dateMsOf(v) {
     if (!v) return 0;
