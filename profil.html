@@ -3192,6 +3192,9 @@
       .up-btn{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px;font-size:1rem;font-weight:700;cursor:pointer}
       .up-btn:disabled{opacity:.45;cursor:not-allowed}
       .up-note{font-size:.75rem;color:var(--muted, #6b6b6b);margin:0}
+      .up-perte{display:block;font-weight:400;font-size:.72rem;color:#b45309}
+      .up-info{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--muted, #6b6b6b)}
+      .up-alerte{color:#b45309;font-weight:600}
       .suivi-logo{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff;padding:2px;display:block}
       .suivi-logo-lettre{width:28px;height:28px;border-radius:7px;background:#1b1e25;color:#e8eaf0;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem}
       .suivi-chip{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.07);font-weight:600}
@@ -3479,9 +3482,19 @@
     const lignes = eligibles.map(s => {
       const id = String(s.outil_id), coche = sel.has(id);
       const prixLigne = coche ? prixUnit : UPGRADE_PRIX_BASE;
+      // Même calcul que le Worker : mois calendaires (UTC) ; sous un mois, on affiche les jours
+      const fin = new Date(s.tier_expire_le + 'T00:00:00Z');
+      const debutUTC = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate()));
+      let moisPerdus = (fin.getUTCFullYear() - debutUTC.getUTCFullYear()) * 12 + (fin.getUTCMonth() - debutUTC.getUTCMonth());
+      if (fin.getUTCDate() < debutUTC.getUTCDate()) moisPerdus--;
+      const joursPerdus = Math.max(0, Math.ceil((fin - debutUTC) / 86400000));
+      const libellePerte = moisPerdus >= 1
+        ? `${moisPerdus} mois Starter restant${moisPerdus > 1 ? 's' : ''} perdu${moisPerdus > 1 ? 's' : ''}`
+        : `${joursPerdus} jour${joursPerdus > 1 ? 's' : ''} Starter restant${joursPerdus > 1 ? 's' : ''} perdu${joursPerdus > 1 ? 's' : ''}`;
       return `<label class="up-ligne ${coche ? 'on' : ''}">
           <input type="checkbox" ${coche ? 'checked' : ''} onchange="toggleUpgradeOutil('${id}')">
-          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}</span>
+          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}
+            <small class="up-perte">${libellePerte}</small></span>
           <span class="up-prix">${fmt(prixLigne)} $${coche && remise > 0 ? ` <span class="up-badge">-${remise}%</span>` : ''}</span>
         </label>`;
     }).join('');
@@ -3496,6 +3509,11 @@
           <span class="up-promo">-${UPGRADE_POURCENT_DIFF}% · ${UPGRADE_PRIX_BASE} $</span>
         </div>
         <div class="up-table">${lignes}</div>
+        <div class="up-info">
+          <div><b>Starter</b> : 6 mois · <b>Featured</b> : 12 mois · paiement unique.</div>
+          <div class="up-alerte">Le passage à Featured démarre une nouvelle période de 12 mois à la date du paiement. Les mois Starter restants sont perdus.</div>
+          <div>Au renouvellement, le prix revient au tarif normal. La remise de -10 % par outil est conservée.</div>
+        </div>
         <div class="up-resume">
           <span>${n} outil${n > 1 ? 's' : ''}${remise > 0 ? ` · -${remise}% sur chaque outil` : ''}</span>
           <b>${n ? fmt(total) + ' $' : '—'}</b>
