@@ -2062,10 +2062,10 @@
         <div class="mc-section">
         </div>
 
-      </div>
-
         <!-- Upgrade : en bas du tableau de suivi (déplacé depuis Paramètres) -->
         <div id="settings-promo" style="display:none"></div>
+      </div>
+
 
       <!-- PROFIL PUBLIC -->
       </template>
@@ -3839,7 +3839,10 @@
     if (!container) return;
     const langue = window.detecterLangue ? window.detecterLangue() : 'fr';
     const LOC = LOCALE_MAP[langue] || 'fr-FR';
-    const soums = typeof userSoumissions !== 'undefined' ? userSoumissions : [];
+    // Une demande d'upgrade crée une soumission « fille » : elle est gérée par la carte Upgrade,
+    // on ne l'affiche pas à part pour éviter le doublon dans le tableau.
+    const soums = (typeof userSoumissions !== 'undefined' ? userSoumissions : [])
+      .filter(s => !s.parent_soumission_id && s.source !== 'upgrade');
     const cacheArt = window.__mesArticlesCache || [[], []];
     const articles = cacheArt[0] || [];
     const outils = cacheArt[1] || [];
