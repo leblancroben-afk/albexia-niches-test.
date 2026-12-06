@@ -3174,6 +3174,20 @@
       .suivi-table th{text-align:left;font-weight:600;opacity:.6;padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.08);font-size:12px}
       .suivi-table td{padding:10px 8px;border-bottom:1px solid rgba(0,0,0,.05);vertical-align:middle}
       .suivi-table th[onclick]:hover{color:var(--text)}
+      .up-card{background:#fff;border:1px solid var(--border, #e5e0d6);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+      .up-titre{font-family:var(--serif, Georgia, serif);font-size:1.15rem;font-weight:600}
+      .up-sous{font-size:.8rem;color:var(--muted, #6b6b6b)}
+      .up-table{display:flex;flex-direction:column;gap:6px}
+      .up-ligne{display:flex;align-items:center;gap:10px;border:1px solid var(--border, #e5e0d6);border-radius:10px;padding:10px 12px;cursor:pointer}
+      .up-ligne.on{border-color:#2563eb;background:rgba(37,99,235,.06)}
+      .up-ligne input{width:18px;height:18px;accent-color:#2563eb}
+      .up-nom{flex:1;font-weight:600;font-size:.9rem}
+      .up-badge{background:#dc2626;color:#fff;border-radius:999px;padding:3px 9px;font-size:.75rem;font-weight:700}
+      .up-resume{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
+      .up-resume b{font-size:1.1rem}
+      .up-btn{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px;font-size:1rem;font-weight:700;cursor:pointer}
+      .up-btn:disabled{opacity:.45;cursor:not-allowed}
+      .up-note{font-size:.75rem;color:var(--muted, #6b6b6b);margin:0}
       .suivi-logo{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff;padding:2px;display:block}
       .suivi-logo-lettre{width:28px;height:28px;border-radius:7px;background:#1b1e25;color:#e8eaf0;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem}
       .suivi-chip{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.07);font-weight:600}
@@ -3421,34 +3435,60 @@
   }
 
   // Bouton « Passer à Featured » seulement si une formule Starter active existe
+  // ── Upgrade vers Featured : tableau des outils Starter éligibles
+  // Remise par nombre d'outils cochés (à ajuster ici) ; prix de base = différence Starter → Featured
+  const UPGRADE_PRIX_BASE = 20;
+  const UPGRADE_REMISE = n => n >= 3 ? 30 : n === 2 ? 20 : n === 1 ? 10 : 0;
+  window.__upgradeSel = window.__upgradeSel || new Set();
+  window.toggleUpgradeOutil = function(id) {
+    const sel = window.__upgradeSel;
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+    majPromoUpgrade();
+  };
   function majPromoUpgrade() {
     const zone = document.getElementById('settings-promo');
     if (!zone) return;
-    const T = appliquerTextesPromo();
     const maintenant = new Date();
-    const starter = (userSoumissions || []).find(s =>
+    const eligibles = (userSoumissions || []).filter(s =>
       s.tier_demande === 'starter' && s.payment_status === 'paye' && s.outil_id &&
       s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
-    if (starter) {
-      zone.style.display = '';
-      zone.innerHTML = `<button type="button" class="settings-promo" id="promo-upgrade-btn">
-          <span class="settings-promo-texte">
-            <span class="settings-promo-tag">${T['up-tag'] || 'Upgrade'}</span>
-            <strong>${T['up-titre'] || 'Passez à Featured'}</strong>
-            <em>${T['up-texte'] || ''}</em>
-          </span>
-          <span class="settings-promo-prix">
-            <span>${T['up-prix-label'] || 'Différence'}</span>
-            <b>20 $</b>
-            <small>${T['up-prix-note'] || 'Starter → Featured'}</small>
-          </span>
-        </button>`;
-      document.getElementById('promo-upgrade-btn').addEventListener('click', e =>
-        lancerUpgradeFeatured(starter.outil_id, e.currentTarget));
-    } else {
+    if (!eligibles.length) {
       zone.style.display = 'none';
       zone.innerHTML = '';
+      return;
     }
+    // Ne garder que les outils encore éligibles dans la sélection
+    const ids = new Set(eligibles.map(s => String(s.outil_id)));
+    [...window.__upgradeSel].forEach(id => { if (!ids.has(id)) window.__upgradeSel.delete(id); });
+    const sel = window.__upgradeSel;
+    const n = sel.size;
+    const remise = UPGRADE_REMISE(n);
+    const prixUnit = UPGRADE_PRIX_BASE * (1 - remise / 100);
+    const total = prixUnit * n;
+    const lignes = eligibles.map(s => {
+      const id = String(s.outil_id), coche = sel.has(id);
+      return `<label class="up-ligne ${coche ? 'on' : ''}">
+          <input type="checkbox" ${coche ? 'checked' : ''} onchange="toggleUpgradeOutil('${id}')">
+          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}</span>
+          <span class="up-badge">-${coche ? remise : UPGRADE_REMISE(n + 1)}%</span>
+        </label>`;
+    }).join('');
+    zone.style.display = '';
+    zone.innerHTML = `<div class="up-card">
+        <div class="up-titre">Upgrade vers Featured</div>
+        <div class="up-sous">Choisissez les outils à passer en Featured. Plus d'outils, plus de remise.</div>
+        <div class="up-table">${lignes}</div>
+        <div class="up-resume">
+          <span>${n} outil${n > 1 ? 's' : ''} · ${remise}% de remise</span>
+          <b>${n ? total.toFixed(2) + ' $' : '—'}</b>
+        </div>
+        <button type="button" class="up-btn" id="promo-upgrade-btn" ${n === 0 || n > 1 ? 'disabled' : ''}>
+          Passez à Featured
+        </button>
+        ${n > 1 ? '<p class="up-note">Paiement de plusieurs outils en une fois : bientôt disponible. Cochez un seul outil pour payer.</p>' : ''}
+      </div>`;
+    const btn = document.getElementById('promo-upgrade-btn');
+    if (btn && n === 1) btn.addEventListener('click', e => lancerUpgradeFeatured([...sel][0], e.currentTarget));
   }
 
   function initCarrouselPromos() {
