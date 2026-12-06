@@ -2355,7 +2355,8 @@
   };
 </script>
 <script type="module">
-  import { db, collection, getDocs } from './js/firebase-config.js';
+  // Espace de noms : un nom absent de firebase-config.js ne bloque plus tout le module
+  import * as FB from './js/firebase-config.js';
   import { loginWithGoogle, loginWithEmail, registerWithEmail, logout, watchAuthState }
     from './js/auth.js';
   import { afficherCartesPlans, PLANS_PAYANTS_OUVERTS } from './js/plans-cards.js';
@@ -3749,7 +3750,8 @@
       try {
         if (plage.granularite === 'heure') {
           // Compteurs horaires : stats_outils/{id}/heures/AAAA-MM-JJ-HH (écrits par le Worker)
-          const snap = await getDocs(collection(db, 'stats_outils', id, 'heures'));
+          if (!FB.db || !FB.collection || !FB.getDocs) throw new Error('firebase-config.js n\'exporte pas db/collection/getDocs');
+          const snap = await FB.getDocs(FB.collection(FB.db, 'stats_outils', id, 'heures'));
           evts = evenementsHeures(snap.docs.map(d => ({ key: d.id, ...d.data() })));
         } else {
           evts = evenementsJours(await getStatsOutil(id, Math.max(span, 2)));
