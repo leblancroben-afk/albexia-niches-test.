@@ -2064,6 +2064,7 @@
 
         <!-- Upgrade : en bas du tableau de suivi (déplacé depuis Paramètres) -->
         <div id="settings-promo" style="display:none"></div>
+        <div id="settings-boost" style="display:none"></div>
       </div>
 
 
@@ -3148,6 +3149,7 @@
     if (slot && tpl && !slot.firstElementChild) {
       slot.appendChild(tpl.content.cloneNode(true));
       majPromoUpgrade();
+      majBoost();
     }
     return true;
   }
@@ -3192,6 +3194,10 @@
       .up-btn{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px;font-size:1rem;font-weight:700;cursor:pointer}
       .up-btn:disabled{opacity:.45;cursor:not-allowed}
       .up-note{font-size:.75rem;color:var(--muted, #6b6b6b);margin:0}
+      .boost-onglet{background:#7c3aed}
+      .boost-champ{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted, #6b6b6b)}
+      .boost-champ select{padding:10px;border:1px solid var(--border, #e5e0d6);border-radius:10px;font-size:.9rem;background:#fff;color:#111}
+      .boost-btn{background:#7c3aed}
       .up-perte{display:block;font-weight:400;font-size:.72rem;color:#b45309}
       .up-info{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--muted, #6b6b6b)}
       .up-alerte{color:#b45309;font-weight:600}
@@ -3510,7 +3516,7 @@
         <div class="up-table">${lignes}</div>
         <div class="up-info">
           <div><b>Starter</b> : 6 mois · <b>Featured</b> : 12 mois · paiement unique.</div>
-          <div>Le passage au niveau supérieur démarre un nouveau cycle de 12 mois à la date du paiement. Votre Starter actuel prend fin à cette date.</div>
+          <div class="up-alerte">Le passage au niveau supérieur démarre un nouveau cycle de 12 mois à la date du paiement. Votre Starter actuel prend fin à cette date.</div>
           <div>Au renouvellement, le prix revient au tarif normal. La remise de -10 % par outil est conservée.</div>
         </div>
         <div class="up-resume">
@@ -3524,6 +3530,42 @@
       </div>`;
     const btn = document.getElementById('promo-upgrade-btn');
     if (btn && n === 1) btn.addEventListener('click', e => lancerUpgradeFeatured([...sel][0], e.currentTarget));
+  }
+
+  // ── Booster : mise en avant dans la rotation du hero (emplacement réservé aux outils boostés)
+  // Prix mensuel à confirmer : tant qu'il est null, le bouton reste désactivé.
+  const BOOST_PRIX_MOIS = null;
+  const BOOST_MOIS_MAX = 12;
+  window.__boost = window.__boost || { outil: null, mois: 1 };
+  window.setBoostOutil = function(id) { window.__boost.outil = id; majBoost(); };
+  window.setBoostMois = function(m) { window.__boost.mois = Number(m) || 1; majBoost(); };
+  function majBoost() {
+    const zone = document.getElementById('settings-boost');
+    if (!zone) return;
+    const maintenant = new Date();
+    const payes = (userSoumissions || []).filter(s =>
+      (s.tier_demande === 'starter' || s.tier_demande === 'featured') && s.payment_status === 'paye' && s.outil_id &&
+      s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
+    if (!payes.length) { zone.style.display = 'none'; zone.innerHTML = ''; return; }
+    if (!payes.some(s => String(s.outil_id) === String(window.__boost.outil))) window.__boost.outil = String(payes[0].outil_id);
+    const choix = window.__boost.outil;
+    const mois = window.__boost.mois;
+    const options = payes.map(s => `<option value="${escHtmlStrict(String(s.outil_id))}" ${String(s.outil_id) === choix ? 'selected' : ''}>${escHtmlStrict(s.nom_outil || 'Outil')}</option>`).join('');
+    const moisOpts = Array.from({ length: BOOST_MOIS_MAX }, (_, k) => k + 1)
+      .map(m => `<option value="${m}" ${m === mois ? 'selected' : ''}>${m} mois</option>`).join('');
+    const prix = BOOST_PRIX_MOIS === null ? 'Prix à confirmer' : (BOOST_PRIX_MOIS * mois).toFixed(2).replace('.', ',') + ' $';
+    zone.style.display = '';
+    zone.innerHTML = `<div class="up-card boost-card">
+        <span class="up-onglet boost-onglet">Booster</span>
+        <div class="up-titre">Booster un outil</div>
+        <div class="up-sous">Votre outil apparaît dans la rotation du hero, sur un emplacement réservé aux outils boostés.</div>
+        <label class="boost-champ">Outil
+          <select onchange="setBoostOutil(this.value)">${options}</select></label>
+        <label class="boost-champ">Durée
+          <select onchange="setBoostMois(this.value)">${moisOpts}</select></label>
+        <div class="up-resume"><span>${mois} mois</span><b>${prix}</b></div>
+        <button type="button" class="up-btn boost-btn" ${BOOST_PRIX_MOIS === null ? 'disabled' : ''}>Booster</button>
+      </div>`;
   }
 
   function initCarrouselPromos() {
