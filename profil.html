@@ -2064,6 +2064,9 @@
 
       </div>
 
+        <!-- Upgrade : en bas du tableau de suivi (déplacé depuis Paramètres) -->
+        <div id="settings-promo" style="display:none"></div>
+
       <!-- PROFIL PUBLIC -->
       </template>
 
@@ -2089,7 +2092,6 @@
           </div>
 
           <!-- Carte rose Upgrade : affichée seulement si une formule Starter active existe -->
-          <div id="settings-promo" style="display:none"></div>
 
           <nav class="settings-menu">
             <button class="settings-menu-item" type="button" onclick="ouvrirReglage('preferences')"><span>Préférences</span><span>›</span></button>
@@ -3145,6 +3147,7 @@
     const tpl = document.getElementById('tpl-suivi');
     if (slot && tpl && !slot.firstElementChild) {
       slot.appendChild(tpl.content.cloneNode(true));
+      majPromoUpgrade();
     }
     return true;
   }
