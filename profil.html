@@ -3182,7 +3182,10 @@
       .up-ligne.on{border-color:#2563eb;background:rgba(37,99,235,.06)}
       .up-ligne input{width:18px;height:18px;accent-color:#2563eb}
       .up-nom{flex:1;font-weight:600;font-size:.9rem}
-      .up-badge{background:#dc2626;color:#fff;border-radius:999px;padding:3px 9px;font-size:.75rem;font-weight:700}
+      .up-badge{background:#dc2626;color:#fff;border-radius:999px;padding:2px 7px;font-size:.72rem;font-weight:700}
+      .up-entete{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+      .up-promo{background:#dc2626;color:#fff;border-radius:8px;padding:6px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}
+      .up-prix{font-weight:700;font-size:.9rem;white-space:nowrap}
       .up-resume{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
       .up-resume b{font-size:1.1rem}
       .up-btn{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px;font-size:1rem;font-weight:700;cursor:pointer}
@@ -3436,9 +3439,16 @@
 
   // Bouton « Passer à Featured » seulement si une formule Starter active existe
   // ── Upgrade vers Featured : tableau des outils Starter éligibles
-  // Remise par nombre d'outils cochés (à ajuster ici) ; prix de base = différence Starter → Featured
+  // Prix Featured affiché (à lire depuis la configuration plans quand elle sera accessible)
+  const FEATURED_PRIX_ORIGINE = 59;
+  // Différence Starter → Featured : ce que paie un outil seul
   const UPGRADE_PRIX_BASE = 20;
-  const UPGRADE_REMISE = n => n >= 3 ? 30 : n === 2 ? 20 : n === 1 ? 10 : 0;
+  // Remise par outil : 0 % pour 1 outil, puis 10 % de plus par outil supplémentaire
+  const UPGRADE_REMISE_PAS = 10;
+  const UPGRADE_REMISE_MAX = 30; // plafond à confirmer
+  const UPGRADE_REMISE = n => Math.min(UPGRADE_REMISE_MAX, Math.max(0, (n - 1) * UPGRADE_REMISE_PAS));
+  // Réduction par rapport au prix Featured : 59 $ → 20 $ = -66 % (100 − 20 ÷ 59 × 100)
+  const UPGRADE_POURCENT_DIFF = Math.round(100 - (UPGRADE_PRIX_BASE / FEATURED_PRIX_ORIGINE) * 100);
   window.__upgradeSel = window.__upgradeSel || new Set();
   window.toggleUpgradeOutil = function(id) {
     const sel = window.__upgradeSel;
@@ -3457,7 +3467,6 @@
       zone.innerHTML = '';
       return;
     }
-    // Ne garder que les outils encore éligibles dans la sélection
     const ids = new Set(eligibles.map(s => String(s.outil_id)));
     [...window.__upgradeSel].forEach(id => { if (!ids.has(id)) window.__upgradeSel.delete(id); });
     const sel = window.__upgradeSel;
@@ -3465,22 +3474,29 @@
     const remise = UPGRADE_REMISE(n);
     const prixUnit = UPGRADE_PRIX_BASE * (1 - remise / 100);
     const total = prixUnit * n;
+    const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
     const lignes = eligibles.map(s => {
       const id = String(s.outil_id), coche = sel.has(id);
+      const prixLigne = coche ? prixUnit : UPGRADE_PRIX_BASE;
       return `<label class="up-ligne ${coche ? 'on' : ''}">
           <input type="checkbox" ${coche ? 'checked' : ''} onchange="toggleUpgradeOutil('${id}')">
           <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}</span>
-          <span class="up-badge">-${coche ? remise : UPGRADE_REMISE(n + 1)}%</span>
+          <span class="up-prix">${fmt(prixLigne)} $${coche && remise > 0 ? ` <span class="up-badge">-${remise}%</span>` : ''}</span>
         </label>`;
     }).join('');
     zone.style.display = '';
     zone.innerHTML = `<div class="up-card">
-        <div class="up-titre">Upgrade vers Featured</div>
-        <div class="up-sous">Choisissez les outils à passer en Featured. Plus d'outils, plus de remise.</div>
+        <div class="up-entete">
+          <div>
+            <div class="up-titre">Upgrade vers Featured</div>
+            <div class="up-sous">Prix Featured : <s>${FEATURED_PRIX_ORIGINE} $</s></div>
+          </div>
+          <span class="up-promo">-${UPGRADE_POURCENT_DIFF}% · ${UPGRADE_PRIX_BASE} $</span>
+        </div>
         <div class="up-table">${lignes}</div>
         <div class="up-resume">
-          <span>${n} outil${n > 1 ? 's' : ''} · ${remise}% de remise</span>
-          <b>${n ? total.toFixed(2) + ' $' : '—'}</b>
+          <span>${n} outil${n > 1 ? 's' : ''}${remise > 0 ? ` · -${remise}% sur chaque outil` : ''}</span>
+          <b>${n ? fmt(total) + ' $' : '—'}</b>
         </div>
         <button type="button" class="up-btn" id="promo-upgrade-btn" ${n === 0 || n > 1 ? 'disabled' : ''}>
           Passez à Featured
