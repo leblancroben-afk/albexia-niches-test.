@@ -3198,6 +3198,7 @@
       .boost-champ{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted, #6b6b6b)}
       .boost-champ select{padding:10px;border:1px solid var(--border, #e5e0d6);border-radius:10px;font-size:.9rem;background:#fff;color:#111}
       .boost-btn{background:#7c3aed}
+      .boost-tag{display:inline-block;margin-top:2px;background:rgba(124,58,237,.15);color:#7c3aed;border-radius:6px;padding:2px 6px;font-size:.7rem;font-weight:700}
       .boost-fiches{font-size:.8rem;color:var(--muted, #6b6b6b)}
       .boost-fiches summary{cursor:pointer;font-weight:600}
       .boost-fiches ul{margin:6px 0 0;padding-left:18px;columns:2}
@@ -3628,9 +3629,33 @@
     }
   }
 
+  // État de boost par outil, lu sur le document outils (boost_jusquau)
+  window.__boostParOutil = window.__boostParOutil || new Map();
+  let boostsChargement = false;
+  async function chargerBoostsOutils() {
+    if (boostsChargement || !FB.doc || !FB.getDoc) return;
+    const ids = [...new Set((userSoumissions || []).filter(s => s.outil_id).map(s => String(s.outil_id)))];
+    const aLire = ids.filter(id => !window.__boostParOutil.has(id));
+    if (!aLire.length) return;
+    boostsChargement = true;
+    try {
+      for (const id of aLire) {
+        const snap = await FB.getDoc(FB.doc(FB.db, 'outils', id));
+        const fin = snap.exists() && snap.data().boost_jusquau ? new Date(snap.data().boost_jusquau) : null;
+        window.__boostParOutil.set(id, fin && fin > new Date() ? fin : null);
+      }
+    } catch (e) { console.error('[boosts outils]', e); }
+    boostsChargement = false;
+    majBoost();
+    renderSoumissions();
+  }
+  const boostActif = outilId => window.__boostParOutil.get(String(outilId)) || null;
+  const dateBoost = d => d.toLocaleDateString(LOCALE_MAP[(window.detecterLangue ? window.detecterLangue() : 'fr')] || 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
   function majBoost() {
     const zone = document.getElementById('settings-boost');
     if (!zone) return;
+    chargerBoostsOutils();
     chargerFichesAlbexia();
     const maintenant = new Date();
     // Outils réellement Featured : soumissions principales (pas les demandes d'upgrade), payées, non expirées
@@ -3660,13 +3685,14 @@
     const remise = Math.round((1 - prix / sansRemise) * 100);
     const badge = remise > 0 ? `<span class="up-badge">-${remise}%</span>` : '';
     const lignes = featured.map(s => {
-      const id = String(s.outil_id), coche = id === choix;
+      const id = String(s.outil_id), coche = id === choix, fin = boostActif(id);
       return `<label class="up-ligne ${coche ? 'on' : ''}">
           <input type="radio" name="boost-outil" ${coche ? 'checked' : ''} onchange="setBoostOutil('${id}')">
-          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}</span>
+          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}${fin ? `<small class="boost-tag">Boosté jusqu'au ${dateBoost(fin)}</small>` : ''}</span>
           <span class="up-prix">${coche ? `${prix} $ ${badge}` : ''}</span>
         </label>`;
     }).join('');
+    const finChoix = boostActif(choix);
     const moisOpts = Object.keys(BOOST_TARIFS).map(m => `<option value="${m}" ${Number(m) === mois ? 'selected' : ''}>${m} mois</option>`).join('');
     zone.style.display = '';
     zone.innerHTML = `<div class="up-card boost-card">
@@ -3680,7 +3706,7 @@
           <span>${mois} mois · paiement unique${remise > 0 ? `<br><small>au lieu de ${sansRemise} $</small>` : ''}</span>
           <b>${prix} $</b>
         </div>
-        <button type="button" class="up-btn boost-btn" id="boost-btn">Booster</button>
+        <button type="button" class="up-btn boost-btn" id="boost-btn">${finChoix ? 'Prolonger le boost' : 'Booster'}</button>
         ${compteur}
       </div>`;
     const bouton = document.getElementById('boost-btn');
@@ -4081,7 +4107,10 @@
     // Les demandes d'upgrade non payées restent cachées.
     const soums = (typeof userSoumissions !== 'undefined' ? userSoumissions : [])
       .filter(s => s.payment_status !== 'remplacee')
-      .filter(s => !(s.parent_soumission_id || s.source === 'upgrade') || s.payment_status === 'paye');
+      .filter(s => !(s.parent_soumission_id || s.source === 'upgrade') || s.payment_status === 'paye')
+      // Doublon : une soumission gratuite en attente pour un outil déjà approuvé n'est pas affichée
+      .filter(s => !(s.status === 'pending' && s.tier_demande === 'gratuit'
+        && (userSoumissions || []).some(x => x.outil_id === s.outil_id && x.status === 'approved')));
     const cacheArt = window.__mesArticlesCache || [[], []];
     const articles = cacheArt[0] || [];
     const outils = cacheArt[1] || [];
@@ -4215,7 +4244,7 @@
       const date = dateObj && dateObj <= new Date() ? dateObj.toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       return `<tr>
         <td>${logoOutil(it)}</td>
-        <td><strong>${escHtml(it.titre)}</strong></td>
+        <td><strong>${escHtml(it.titre)}</strong>${it.type === 'outil' && boostActif(it.src.outil_id) ? `<br><small class="boost-tag">Boosté jusqu'au ${dateBoost(boostActif(it.src.outil_id))}</small>` : ''}</td>
         <td class="hide-m"><span class="suivi-chip">${it.plan}</span></td>
         <td class="hide-m">${escHtml(labelCat(it.categorie))}</td>
         <td class="hide-m">${date}</td>
