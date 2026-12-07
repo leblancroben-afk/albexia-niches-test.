@@ -4096,6 +4096,29 @@
     return Number.isNaN(t) ? 0 : t;
   }
 
+  // Les fiches sont des pages statiques : leur dossier dépend du plan au moment de la génération.
+  // On pointe vers la première page réellement publiée (featured, puis starter, puis standard).
+  window.__liensFiche = window.__liensFiche || new Map();
+  window.__liensResolus = window.__liensResolus || new Set();
+  async function resoudreLiensFiche() {
+    const enCours = (userSoumissions || []).filter(s => s.outil_id && s.nom_outil && !window.__liensResolus.has(String(s.outil_id)));
+    if (!enCours.length) return;
+    let change = false;
+    for (const s of enCours) {
+      const id = String(s.outil_id);
+      window.__liensResolus.add(id);
+      const slug = String(s.nom_outil).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      for (const plan of ['featured', 'starter', 'standard']) {
+        const url = `tools/${plan}/fr/${slug}/`;
+        try {
+          const r = await fetch('/' + url, { method: 'HEAD' });
+          if (r.ok) { window.__liensFiche.set(id, url); change = true; break; }
+        } catch (e) { /* hors ligne : on garde le lien calculé */ }
+      }
+    }
+    if (change) renderSoumissions();
+  }
+
   function renderSoumissions() {
     appliquerAccesSuivi();
     injecterStyleSuivi();
@@ -4178,7 +4201,8 @@
         // Même règle que gen-fiches.js : tools/{featured|starter|standard}/{langue}/{slug}/
         const fichePlan = s => s.tier_demande === 'featured' ? 'featured' : s.tier_demande === 'starter' ? 'starter' : 'standard';
         const slugFiche = nom => String(nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-        const urlFiche = it.src.nom_outil ? `tools/${fichePlan(it.src)}/fr/${slugFiche(it.src.nom_outil)}/` : null;
+        const urlCalculee = it.src.nom_outil ? `tools/${fichePlan(it.src)}/fr/${slugFiche(it.src.nom_outil)}/` : null;
+        const urlFiche = (window.__liensFiche && window.__liensFiche.get(String(it.src.outil_id))) || urlCalculee;
         if (it.statut === 'approuve' && urlFiche) return `<a class="suivi-action" href="/${escHtmlStrict(urlFiche)}" target="_blank" rel="noopener">${T.voirFiche}</a>`;
         return '—';
       }
@@ -4256,6 +4280,7 @@
       </tr>`;
     }).join('');
 
+    setTimeout(resoudreLiensFiche, 0);
     container.innerHTML = `
       <div class="suivi-kpis suivi-kpis-3">
         <div class="suivi-kpi orange"><b>${kPaiement}</b><span>${KL.paiement}</span></div>
