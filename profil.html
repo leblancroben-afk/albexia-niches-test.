@@ -3641,7 +3641,9 @@
     try {
       for (const id of aLire) {
         const snap = await FB.getDoc(FB.doc(FB.db, 'outils', id));
-        const fin = snap.exists() && snap.data().boost_jusquau ? new Date(snap.data().boost_jusquau) : null;
+        // Le SDK renvoie un Timestamp Firestore (et non une chaîne) : on le convertit en Date
+        const brut = snap.exists() ? snap.data().boost_jusquau : null;
+        const fin = brut ? (typeof brut.toDate === 'function' ? brut.toDate() : new Date(brut)) : null;
         window.__boostParOutil.set(id, fin && fin > new Date() ? fin : null);
       }
     } catch (e) { console.error('[boosts outils]', e); }
@@ -4109,7 +4111,7 @@
       .filter(s => s.payment_status !== 'remplacee')
       .filter(s => !(s.parent_soumission_id || s.source === 'upgrade') || s.payment_status === 'paye')
       // Doublon : une soumission gratuite en attente pour un outil déjà approuvé n'est pas affichée
-      .filter(s => !(s.status === 'pending' && s.tier_demande === 'gratuit'
+      .filter(s => !(s.status === 'pending' && (!s.tier_demande || s.tier_demande === 'gratuit')
         && (userSoumissions || []).some(x => x.outil_id === s.outil_id && x.status === 'approved')));
     const cacheArt = window.__mesArticlesCache || [[], []];
     const articles = cacheArt[0] || [];
