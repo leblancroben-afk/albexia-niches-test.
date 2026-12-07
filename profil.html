@@ -3198,6 +3198,9 @@
       .boost-champ{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted, #6b6b6b)}
       .boost-champ select{padding:10px;border:1px solid var(--border, #e5e0d6);border-radius:10px;font-size:.9rem;background:#fff;color:#111}
       .boost-btn{background:#7c3aed}
+      .boost-fiches{font-size:.8rem;color:var(--muted, #6b6b6b)}
+      .boost-fiches summary{cursor:pointer;font-weight:600}
+      .boost-fiches ul{margin:6px 0 0;padding-left:18px;columns:2}
       .up-perte{display:block;font-weight:400;font-size:.72rem;color:#b45309}
       .up-info{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--muted, #6b6b6b)}
       .up-alerte{color:#b45309;font-weight:600}
@@ -3532,27 +3535,53 @@
     if (btn && n === 1) btn.addEventListener('click', e => lancerUpgradeFeatured([...sel][0], e.currentTarget));
   }
 
-  // ── Booster : mise en avant dans la rotation du hero, réservée aux outils Featured
-  // Tarifs par durée (en $) ; la remise est calculée par rapport à 7 $ par mois
+  // ── Booster : mise en avant dans le hero des fiches outils (rotation toutes les 15 s)
+  // Réservé aux outils Featured. Prix : 7 $ par mois ; tarifs dégressifs par durée (paiement unique).
   const BOOST_PRIX_MOIS = 7;
   const BOOST_TARIFS = { 1: 7, 3: 18, 6: 30, 12: 50 };
   window.__boost = window.__boost || { outil: null, mois: 1 };
-  window.setBoostOutil = function(id) { window.__boost.outil = id; majBoost(); };
+  window.setBoostOutil = function(id) { window.__boost.outil = String(id); majBoost(); };
   window.setBoostMois = function(m) { window.__boost.mois = Number(m) || 1; majBoost(); };
+
+  // Liste des fiches outils existantes sur Albexia (lue une seule fois)
+  async function chargerFichesAlbexia() {
+    if (window.__fichesAlbexia !== undefined || window.__fichesChargement) return;
+    window.__fichesChargement = true;
+    try {
+      const snap = await FB.getDocs(FB.collection(FB.db, 'outils'));
+      window.__fichesAlbexia = snap.docs
+        .map(d => ({ id: d.id, nom: d.data().nom || d.data().nom_outil || '' }))
+        .filter(x => x.nom)
+        .sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+    } catch (e) {
+      console.error('[fiches Albexia]', e);
+      window.__fichesAlbexia = [];
+    }
+    window.__fichesChargement = false;
+    majBoost();
+  }
+
   function majBoost() {
     const zone = document.getElementById('settings-boost');
     if (!zone) return;
+    chargerFichesAlbexia();
     const maintenant = new Date();
+    // Outils réellement Featured : soumissions principales (pas les demandes d'upgrade), payées, non expirées
     const featured = (userSoumissions || []).filter(s =>
+      !s.parent_soumission_id && s.source !== 'upgrade' &&
       s.tier_demande === 'featured' && s.payment_status === 'paye' && s.outil_id &&
       s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
+    const compteur = window.__fichesAlbexia
+      ? `<details class="boost-fiches"><summary>Fiches outils sur Albexia : ${window.__fichesAlbexia.length}</summary>
+           <ul>${window.__fichesAlbexia.map(f => `<li>${escHtmlStrict(f.nom)}</li>`).join('')}</ul></details>`
+      : '';
     if (!featured.length) {
-      // Pas de Featured : le boost n'est pas accessible
       zone.style.display = '';
       zone.innerHTML = `<div class="up-card boost-card">
           <span class="up-onglet boost-onglet">Booster</span>
           <div class="up-titre">Booster un outil</div>
           <div class="up-sous">Le boost est réservé aux outils Featured. Passez d'abord un outil à Featured, puis boostez-le.</div>
+          ${compteur}
         </div>`;
       return;
     }
@@ -3562,22 +3591,30 @@
     const prix = BOOST_TARIFS[mois];
     const sansRemise = BOOST_PRIX_MOIS * mois;
     const remise = Math.round((1 - prix / sansRemise) * 100);
-    const options = featured.map(s => `<option value="${escHtmlStrict(String(s.outil_id))}" ${String(s.outil_id) === choix ? 'selected' : ''}>${escHtmlStrict(s.nom_outil || 'Outil')}</option>`).join('');
+    const badge = remise > 0 ? `<span class="up-badge">-${remise}%</span>` : '';
+    const lignes = featured.map(s => {
+      const id = String(s.outil_id), coche = id === choix;
+      return `<label class="up-ligne ${coche ? 'on' : ''}">
+          <input type="radio" name="boost-outil" ${coche ? 'checked' : ''} onchange="setBoostOutil('${id}')">
+          <span class="up-nom">${escHtmlStrict(s.nom_outil || 'Outil')}</span>
+          <span class="up-prix">${coche ? `${prix} $ ${badge}` : ''}</span>
+        </label>`;
+    }).join('');
     const moisOpts = Object.keys(BOOST_TARIFS).map(m => `<option value="${m}" ${Number(m) === mois ? 'selected' : ''}>${m} mois</option>`).join('');
     zone.style.display = '';
     zone.innerHTML = `<div class="up-card boost-card">
         <span class="up-onglet boost-onglet">Booster</span>
         <div class="up-titre">Booster un outil</div>
-        <div class="up-sous">Mise en avant dans la rotation du hero, sur un emplacement réservé aux outils boostés.</div>
-        <label class="boost-champ">Outil
-          <select onchange="setBoostOutil(this.value)">${options}</select></label>
+        <div class="up-sous">Mise en avant dans le hero des fiches outils, en rotation toutes les 15 secondes.</div>
+        <div class="up-table">${lignes}</div>
         <label class="boost-champ">Durée
           <select onchange="setBoostMois(this.value)">${moisOpts}</select></label>
         <div class="up-resume">
-          <span>${mois} mois${remise > 0 ? ` · -${remise}%` : ''}${remise > 0 ? `<br><small>au lieu de ${sansRemise} $</small>` : ''}</span>
+          <span>${mois} mois · paiement unique${remise > 0 ? `<br><small>au lieu de ${sansRemise} $</small>` : ''}</span>
           <b>${prix} $</b>
         </div>
         <button type="button" class="up-btn boost-btn" disabled>Booster · paiement bientôt disponible</button>
+        ${compteur}
       </div>`;
   }
 
