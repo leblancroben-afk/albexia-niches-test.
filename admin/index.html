@@ -2072,11 +2072,18 @@ Support français|oui|non|bool"></textarea>
 
   const TIER_LABELS = { gratuit: 'Gratuit', starter: 'Starter', featured: 'Featured' };
 
+  // Boosts et upgrades ne sont jamais des fiches à créer : ils sortent de la file de validation
+  function estSoumissionAValider(s) {
+    return s.type !== 'boost' && s.source !== 'boost'
+      && s.type !== 'upgrade' && s.source !== 'upgrade' && s.source !== 'upgrade_gratuit'
+      && !s.parent_soumission_id;
+  }
+
   async function refreshSoumissionsBadgeOnly() {
     try {
       const q = query(collection(db, 'soumissions'), where('status', 'in', ['pending', 'processing']));
       const snap = await getDocs(q);
-      updateSoumissionsBadge(snap.size);
+      updateSoumissionsBadge([...snap.docs].filter(d => estSoumissionAValider(d.data())).length);
     } catch (_) {}
   }
 
@@ -2088,7 +2095,7 @@ Support français|oui|non|bool"></textarea>
       const q = query(collection(db, 'soumissions'), where('status', 'in', ['pending', 'processing']));
       const snap = await getDocs(q);
       const items = [];
-      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      snap.forEach(d => { const data = d.data(); if (estSoumissionAValider(data)) items.push({ id: d.id, ...data }); });
       items.sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
 
       updateSoumissionsBadge(items.length);
