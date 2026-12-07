@@ -3453,15 +3453,30 @@
   // Bouton « Passer à Featured » seulement si une formule Starter active existe
   // ── Upgrade vers Featured : tableau des outils Starter éligibles
   // Prix Featured affiché (à lire depuis la configuration plans quand elle sera accessible)
-  const FEATURED_PRIX_ORIGINE = 59;
+  let FEATURED_PRIX_ORIGINE = 59;
   // Différence Starter → Featured : ce que paie un outil seul
-  const UPGRADE_PRIX_BASE = 20;
+  let UPGRADE_PRIX_BASE = 20;
   // Remise par outil : 0 % pour 1 outil, puis 10 % de plus par outil supplémentaire
   const UPGRADE_REMISE_PAS = 10;
   const UPGRADE_REMISE_MAX = 30; // plafond à confirmer
   const UPGRADE_REMISE = n => Math.min(UPGRADE_REMISE_MAX, Math.max(0, (n - 1) * UPGRADE_REMISE_PAS));
   // Réduction par rapport au prix Featured : 59 $ → 20 $ = -66 % (100 − 20 ÷ 59 × 100)
-  const UPGRADE_POURCENT_DIFF = Math.round(100 - (UPGRADE_PRIX_BASE / FEATURED_PRIX_ORIGINE) * 100);
+  const upgradePourcentDiff = () => Math.round(100 - (UPGRADE_PRIX_BASE / FEATURED_PRIX_ORIGINE) * 100);
+  let plansChargement = false;
+  async function chargerPlansProfil() {
+    if (window.__plansCharges || plansChargement || !FB.doc || !FB.getDoc) return;
+    plansChargement = true;
+    try {
+      const snap = await FB.getDoc(FB.doc(FB.db, 'config', 'plans'));
+      const d = snap.exists() ? snap.data() : {};
+      const prixFeatured = Number(d.featured?.prix) || 59;
+      const prixStarter = Number(d.starter?.prix) || 39;
+      FEATURED_PRIX_ORIGINE = prixFeatured;
+      UPGRADE_PRIX_BASE = prixFeatured - prixStarter;
+    } catch (e) { console.error('[plans profil]', e); }
+    window.__plansCharges = true;
+    majPromoUpgrade();
+  }
   window.__upgradeSel = window.__upgradeSel || new Set();
   window.toggleUpgradeOutil = function(id) {
     const sel = window.__upgradeSel;
@@ -3471,6 +3486,7 @@
   function majPromoUpgrade() {
     const zone = document.getElementById('settings-promo');
     if (!zone) return;
+    chargerPlansProfil();
     const maintenant = new Date();
     const eligibles = (userSoumissions || []).filter(s =>
       s.tier_demande === 'starter' && s.payment_status === 'paye' && s.outil_id &&
@@ -3514,7 +3530,7 @@
             <div class="up-titre">Starter vers Featured</div>
             <div class="up-sous">Prix Featured : <s>${FEATURED_PRIX_ORIGINE} $</s></div>
           </div>
-          <span class="up-promo">-${UPGRADE_POURCENT_DIFF}% · ${UPGRADE_PRIX_BASE} $</span>
+          <span class="up-promo">-${upgradePourcentDiff()}% · ${UPGRADE_PRIX_BASE} $</span>
         </div>
         <div class="up-table">${lignes}</div>
         <div class="up-info">
@@ -3549,9 +3565,11 @@
     window.__fichesChargement = true;
     try {
       const snap = await FB.getDocs(FB.collection(FB.db, 'outils'));
+      // Même règle que app.js : fiche publiée (fiche_generee === true) et outil non « à enrichir »
       window.__fichesAlbexia = snap.docs
-        .map(d => ({ id: d.id, nom: d.data().nom || d.data().nom_outil || '' }))
-        .filter(x => x.nom)
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(o => o.fiche_generee === true && o.status !== 'a_enrichir' && o.name)
+        .map(o => ({ id: o.id, nom: o.name }))
         .sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
     } catch (e) {
       console.error('[fiches Albexia]', e);
