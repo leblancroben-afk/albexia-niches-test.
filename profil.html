@@ -3451,6 +3451,31 @@
   }
 
   // Bouton « Passer à Featured » seulement si une formule Starter active existe
+  // Paiement d'un ou plusieurs outils en une seule commande (remise calculée par le Worker)
+  async function lancerUpgradeGroupe(outilIds, bouton) {
+    if (!currentUser || !outilIds.length) return;
+    bouton.disabled = true;
+    try {
+      const jeton = await currentUser.getIdToken();
+      const res = await fetch('https://albexia-paiement.leblancroben.workers.dev/upgrader-plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+        body: JSON.stringify({ outil_ids: outilIds }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.checkout_url) {
+        alert(data.error || 'Changement de plan impossible pour le moment.');
+        return;
+      }
+      window.location.href = data.checkout_url;
+    } catch (e) {
+      console.error('[upgrade groupé] échec :', e);
+      alert('Problème de connexion, réessayez.');
+    } finally {
+      bouton.disabled = false;
+    }
+  }
+
   // ── Upgrade vers Featured : tableau des outils Starter éligibles
   // Prix Featured affiché (à lire depuis la configuration plans quand elle sera accessible)
   let FEATURED_PRIX_ORIGINE = 59;
@@ -3542,13 +3567,12 @@
           <span>${n} outil${n > 1 ? 's' : ''}${remise > 0 ? ` · -${remise}% sur chaque outil` : ''}</span>
           <b>${n ? fmt(total) + ' $' : '—'}</b>
         </div>
-        <button type="button" class="up-btn" id="promo-upgrade-btn" ${n === 0 || n > 1 ? 'disabled' : ''}>
+        <button type="button" class="up-btn" id="promo-upgrade-btn" ${n === 0 ? 'disabled' : ''}>
           Passez à Featured
         </button>
-        ${n > 1 ? '<p class="up-note">Paiement de plusieurs outils en une fois : bientôt disponible. Cochez un seul outil pour payer.</p>' : ''}
       </div>`;
     const btn = document.getElementById('promo-upgrade-btn');
-    if (btn && n === 1) btn.addEventListener('click', e => lancerUpgradeFeatured([...sel][0], e.currentTarget));
+    if (btn && n >= 1) btn.addEventListener('click', e => lancerUpgradeGroupe([...sel], e.currentTarget));
   }
 
   // ── Booster : mise en avant dans le hero des fiches outils (rotation toutes les 15 s)
@@ -3577,6 +3601,31 @@
     }
     window.__fichesChargement = false;
     majBoost();
+  }
+
+  // Paiement du boost : le Worker crée la commande et renvoie l'adresse de paiement
+  async function lancerBoost(outilId, mois, bouton) {
+    if (!currentUser) return;
+    bouton.disabled = true;
+    try {
+      const jeton = await currentUser.getIdToken();
+      const res = await fetch('https://albexia-paiement.leblancroben.workers.dev/booster-outil', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+        body: JSON.stringify({ outil_id: outilId, mois }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.checkout_url) {
+        alert(data.error || 'Boost impossible pour le moment.');
+        return;
+      }
+      window.location.href = data.checkout_url;
+    } catch (e) {
+      console.error('[boost] échec :', e);
+      alert('Problème de connexion, réessayez.');
+    } finally {
+      bouton.disabled = false;
+    }
   }
 
   function majBoost() {
@@ -3631,9 +3680,11 @@
           <span>${mois} mois · paiement unique${remise > 0 ? `<br><small>au lieu de ${sansRemise} $</small>` : ''}</span>
           <b>${prix} $</b>
         </div>
-        <button type="button" class="up-btn boost-btn" disabled>Booster · paiement bientôt disponible</button>
+        <button type="button" class="up-btn boost-btn" id="boost-btn">Booster</button>
         ${compteur}
       </div>`;
+    const bouton = document.getElementById('boost-btn');
+    if (bouton) bouton.addEventListener('click', () => lancerBoost(window.__boost.outil, window.__boost.mois in BOOST_TARIFS ? window.__boost.mois : 1, bouton));
   }
 
   function initCarrouselPromos() {
