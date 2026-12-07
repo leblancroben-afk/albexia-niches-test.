@@ -4077,8 +4077,11 @@
     const LOC = LOCALE_MAP[langue] || 'fr-FR';
     // Une demande d'upgrade crée une soumission « fille » : elle est gérée par la carte Upgrade,
     // on ne l'affiche pas à part pour éviter le doublon dans le tableau.
+    // Une formule remplacée par un upgrade n'apparaît plus ; la formule Featured payée la remplace.
+    // Les demandes d'upgrade non payées restent cachées.
     const soums = (typeof userSoumissions !== 'undefined' ? userSoumissions : [])
-      .filter(s => !s.parent_soumission_id && s.source !== 'upgrade');
+      .filter(s => s.payment_status !== 'remplacee')
+      .filter(s => !(s.parent_soumission_id || s.source === 'upgrade') || s.payment_status === 'paye');
     const cacheArt = window.__mesArticlesCache || [[], []];
     const articles = cacheArt[0] || [];
     const outils = cacheArt[1] || [];
