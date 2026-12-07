@@ -4112,7 +4112,7 @@
       ...soums.map(s => ({
         type: 'outil', id: s.id, titre: s.nom_outil || '', plan: PLAN[s.tier_demande] || 'Gratuit',
         categorie: s.categorie || '', date: s.created_at, src: s,
-        statut: paiementRequis(s) ? 'attente_paiement' : s.status === 'approved' ? 'approuve' : 'pending',
+        statut: paiementRequis(s) ? 'attente_paiement' : (s.status === 'approved' || (s.source === 'upgrade' && s.payment_status === 'paye')) ? 'approuve' : 'pending',
         expire: s.tier_expire_le && s.payment_status === 'paye' ? s.tier_expire_le : null
       })),
       ...[].map(a => {
