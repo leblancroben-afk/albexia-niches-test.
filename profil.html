@@ -4144,9 +4144,11 @@
         if (it.statut === 'attente_paiement' && it.src.payment_url) return `<a class="suivi-action" href="${escHtml(it.src.payment_url)}" target="_blank" rel="noopener">${T.payer}</a>`;
         // La fiche appartient à l'outil : on la cherche sur la soumission d'origine si la ligne est une formule Featured issue d'un upgrade
         // fiche_page = champ « page » de l'outil (lu par getUserSoumissions) ; la soumission d'origine le porte aussi
-        const pageFiche = it.src.fiche_page
-          || (userSoumissions || []).find(x => String(x.outil_id) === String(it.src.outil_id) && x.fiche_page)?.fiche_page;
-        if (it.statut === 'approuve' && pageFiche) return `<a class="suivi-action" href="/${escHtmlStrict(String(pageFiche).replace(/^\/+/, ''))}" target="_blank" rel="noopener">${T.voirFiche}</a>`;
+        // Même règle que gen-fiches.js : tools/{featured|starter|standard}/{langue}/{slug}/
+        const fichePlan = s => s.tier_demande === 'featured' ? 'featured' : s.tier_demande === 'starter' ? 'starter' : 'standard';
+        const slugFiche = nom => String(nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        const urlFiche = it.src.nom_outil ? `tools/${fichePlan(it.src)}/fr/${slugFiche(it.src.nom_outil)}/` : null;
+        if (it.statut === 'approuve' && urlFiche) return `<a class="suivi-action" href="/${escHtmlStrict(urlFiche)}" target="_blank" rel="noopener">${T.voirFiche}</a>`;
         return '—';
       }
       if (it.statut === 'rejected') return `<span class="suivi-action">${T.modif}</span>`;
