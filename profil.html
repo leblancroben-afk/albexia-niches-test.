@@ -3634,8 +3634,8 @@
     chargerFichesAlbexia();
     const maintenant = new Date();
     // Outils réellement Featured : soumissions principales (pas les demandes d'upgrade), payées, non expirées
+    // Formule Featured active : achat direct OU upgrade payé (soumission fille)
     const featured = (userSoumissions || []).filter(s =>
-      !s.parent_soumission_id && s.source !== 'upgrade' &&
       s.tier_demande === 'featured' && s.payment_status === 'paye' && s.outil_id &&
       s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
     const compteur = window.__fichesAlbexia
@@ -4142,7 +4142,11 @@
     const action = it => {
       if (it.type === 'outil') {
         if (it.statut === 'attente_paiement' && it.src.payment_url) return `<a class="suivi-action" href="${escHtml(it.src.payment_url)}" target="_blank" rel="noopener">${T.payer}</a>`;
-        if (it.statut === 'approuve' && it.src.fiche_generee && it.src.fiche_page) return `<a class="suivi-action" href="/${escHtmlStrict(it.src.fiche_page)}" target="_blank" rel="noopener">${T.voirFiche}</a>`;
+        // La fiche appartient à l'outil : on la cherche sur la soumission d'origine si la ligne est une formule Featured issue d'un upgrade
+        // fiche_page = champ « page » de l'outil (lu par getUserSoumissions) ; la soumission d'origine le porte aussi
+        const pageFiche = it.src.fiche_page
+          || (userSoumissions || []).find(x => String(x.outil_id) === String(it.src.outil_id) && x.fiche_page)?.fiche_page;
+        if (it.statut === 'approuve' && pageFiche) return `<a class="suivi-action" href="/${escHtmlStrict(String(pageFiche).replace(/^\/+/, ''))}" target="_blank" rel="noopener">${T.voirFiche}</a>`;
         return '—';
       }
       if (it.statut === 'rejected') return `<span class="suivi-action">${T.modif}</span>`;
