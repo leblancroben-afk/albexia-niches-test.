@@ -3591,11 +3591,16 @@
     try {
       const snap = await FB.getDocs(FB.collection(FB.db, 'outils'));
       // Même règle que app.js : fiche publiée (fiche_generee === true) et outil non « à enrichir »
-      window.__fichesAlbexia = snap.docs
+      const fiches = snap.docs
         .map(d => ({ id: d.id, ...d.data() }))
-        .filter(o => o.fiche_generee === true && o.status !== 'a_enrichir' && o.name)
-        .map(o => ({ id: o.id, nom: o.name }))
-        .sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+        .filter(o => o.fiche_generee === true && o.status !== 'a_enrichir' && o.name);
+      // Un outil = une version de base (sans -en / -es) ; une fiche = une page, toutes langues
+      const outilsBase = fiches.filter(o => !/-(en|es)$/.test(o.id));
+      window.__fichesAlbexia = {
+        outils: outilsBase.length,
+        fiches: fiches.length,
+        noms: outilsBase.map(o => o.name).sort((x, y) => x.localeCompare(y, 'fr')),
+      };
     } catch (e) {
       console.error('[fiches Albexia]', e);
       window.__fichesAlbexia = [];
@@ -3665,9 +3670,10 @@
     const featured = (userSoumissions || []).filter(s =>
       s.tier_demande === 'featured' && s.payment_status === 'paye' && s.outil_id &&
       s.tier_expire_le && new Date(s.tier_expire_le + 'T00:00:00') > maintenant);
-    const compteur = window.__fichesAlbexia
-      ? `<details class="boost-fiches"><summary>Fiches outils sur Albexia : ${window.__fichesAlbexia.length}</summary>
-           <ul>${window.__fichesAlbexia.map(f => `<li>${escHtmlStrict(f.nom)}</li>`).join('')}</ul></details>`
+    const stats = window.__fichesAlbexia;
+    const compteur = stats
+      ? `<details class="boost-fiches"><summary>Outils sur Albexia : ${stats.outils} · Fiches (toutes langues) : ${stats.fiches}</summary>
+           <ul>${stats.noms.map(n => `<li>${escHtmlStrict(n)}</li>`).join('')}</ul></details>`
       : '';
     if (!featured.length) {
       zone.style.display = '';
