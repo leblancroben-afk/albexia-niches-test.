@@ -132,6 +132,7 @@
       font-family:'DM Sans',sans-serif;margin-bottom:16px;display:flex;align-items:center;
       justify-content:center;gap:6px;width:100%;transition:transform .15s,box-shadow .2s;}
     .btn-translate:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,212,170,0.25);}
+.field-counter{display:block;font-size:11px;margin:-4px 0 10px;color:var(--text-muted);}
     .btn-translate:disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none;}
     .img-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);
       z-index:1000;align-items:center;justify-content:center;padding:20px;}
@@ -483,6 +484,9 @@
               <textarea id="o-tarifs-en" style="min-height:80px;"></textarea>
               <label>Présentation longue EN</label>
               <textarea id="o-presentation-en" style="min-height:140px;"></textarea>
+              <label>Balise title SEO EN (60 car. max)</label>
+              <input type="text" id="o-meta-title-en" maxlength="120" placeholder="Laisser vide = titre générique">
+              <small class="field-counter" id="cnt-o-meta-title-en"></small>
               <label>Meta description EN (155 car. max)</label>
               <input type="text" id="o-meta-desc-en" maxlength="155">
             </fieldset>
@@ -510,6 +514,9 @@
               <textarea id="o-tarifs-es" style="min-height:80px;"></textarea>
               <label>Présentation longue ES</label>
               <textarea id="o-presentation-es" style="min-height:140px;"></textarea>
+              <label>Balise title SEO ES (60 car. max)</label>
+              <input type="text" id="o-meta-title-es" maxlength="120" placeholder="Laisser vide = titre générique">
+              <small class="field-counter" id="cnt-o-meta-title-es"></small>
               <label>Meta description ES (155 car. max)</label>
               <input type="text" id="o-meta-desc-es" maxlength="155">
             </fieldset>
@@ -520,6 +527,9 @@
             <p class="field-hint" style="margin-top:-4px;">Si la présentation longue est vide, la description courte est utilisée. Identique pour les 3 offres.</p>
             <label>Présentation longue (paragraphes séparés par une ligne vide)</label>
             <textarea id="o-presentation" style="min-height:140px;"></textarea>
+            <label>Balise title SEO FR (60 car. max)</label>
+              <input type="text" id="o-meta-title" maxlength="120" placeholder="Laisser vide = titre générique">
+              <small class="field-counter" id="cnt-o-meta-title"></small>
             <label>Meta description SEO (155 car. max)</label>
             <input type="text" id="o-meta-desc" maxlength="155">
             <div class="row">
@@ -3362,6 +3372,7 @@ Support français|oui|non|bool"></textarea>
     setVal('o-faq-en', en ? joinLines((en.faq||[]).map(f=>`${f.q}||${f.a}`), '\n') : '');
     setVal('o-presentation-en', en ? en.presentation : '');
     setVal('o-meta-desc-en', en ? en.meta_description : '');
+    setVal('o-meta-title-en', en ? (en.meta_title || '') : '');
     setVal('o-points-forts-en', en ? joinLines(en.points_forts, '\n') : '');
     setVal('o-limite-en', en ? (en.limite || '') : '');
     setVal('o-stats-en', en ? joinLines((en.stats||[]).map(x=>`${x.valeur}|${x.label}`), '\n') : '');
@@ -3374,6 +3385,7 @@ Support français|oui|non|bool"></textarea>
     setVal('o-faq-es', es ? joinLines((es.faq||[]).map(f=>`${f.q}||${f.a}`), '\n') : '');
     setVal('o-presentation-es', es ? es.presentation : '');
     setVal('o-meta-desc-es', es ? es.meta_description : '');
+    setVal('o-meta-title-es', es ? (es.meta_title || '') : '');
     setVal('o-points-forts-es', es ? joinLines(es.points_forts, '\n') : '');
     setVal('o-limite-es', es ? (es.limite || '') : '');
     setVal('o-stats-es', es ? joinLines((es.stats||[]).map(x=>`${x.valeur}|${x.label}`), '\n') : '');
@@ -3425,6 +3437,7 @@ Support français|oui|non|bool"></textarea>
 
     setVal('o-presentation', tool.presentation);
     setVal('o-meta-desc', tool.meta_description);
+    setVal('o-meta-title', tool.meta_title || '');
     setVal('o-screenshot', tool.screenshot_url);
     mediaRefresh();
     setVal('o-tutoriels', joinLines((tool.tutoriels||[]).map(t=>`${t.youtube_id}|${t.titre}|${t.duree}`), '\n'));
@@ -3710,6 +3723,7 @@ Support français|oui|non|bool"></textarea>
       const mobile = mobileVal === '' ? undefined : mobileVal === 'true';
       const presentation = document.getElementById('o-presentation').value.trim();
       const metaDesc     = document.getElementById('o-meta-desc').value.trim();
+      const metaTitle    = document.getElementById('o-meta-title').value.trim();
       const screenshot   = document.getElementById('o-screenshot').value.trim();
 
       const stats = (document.getElementById('o-stats').value||'').split('\n')
@@ -3767,6 +3781,7 @@ Support français|oui|non|bool"></textarea>
         .map(l=>{const[q,a]=l.split('||');return q&&a?{q:q.trim(),a:a.trim()}:null;}).filter(Boolean);
       const presentationEn = document.getElementById('o-presentation-en').value.trim();
       const metaDescEn     = document.getElementById('o-meta-desc-en').value.trim();
+      const metaTitleEn    = document.getElementById('o-meta-title-en').value.trim();
 
       const fonctionnalitesEs = (document.getElementById('o-fonctionnalites-es').value||'').split('\n')
         .map(l=>{const[icon,titre,desc]=l.split('|');return icon&&titre?{icon:icon.trim(),titre:titre.trim(),desc:(desc||'').trim()}:null;}).filter(Boolean);
@@ -3774,6 +3789,7 @@ Support français|oui|non|bool"></textarea>
         .map(l=>{const[q,a]=l.split('||');return q&&a?{q:q.trim(),a:a.trim()}:null;}).filter(Boolean);
       const presentationEs = document.getElementById('o-presentation-es').value.trim();
       const metaDescEs     = document.getElementById('o-meta-desc-es').value.trim();
+      const metaTitleEs    = document.getElementById('o-meta-title-es').value.trim();
 
       const traductions = {};
       const toWrite = [];
@@ -3789,7 +3805,7 @@ Support français|oui|non|bool"></textarea>
           price,rating:existingEn?(existingEn.rating||0):0,url,tags,page:`tools/${folder}/en/${slug}/index.html`,
           plan,langue:'en',traductions:{fr:mainId},ideal_pour:document.getElementById('o-ideal-en').value.trim(),
           fonctionnalites:fonctionnalitesEn,faq:faqEn,presentation:presentationEn,
-          meta_description:metaDescEn,maker,plateformes,url_tarifs:urlTarifs,
+          meta_title:metaTitleEn,meta_description:metaDescEn,maker,plateformes,url_tarifs:urlTarifs,
           interface_fr:interfaceFr,api,mobile,stats:(statsEn.length?statsEn:stats),tutoriels,screenshot_url:screenshot,
           points_forts:pointsFortsEn,limite:limiteEn,idees_utilisation:ideesEn,prompts:promptsEn,tarifs:tarifsEn,changelog:changelogEn,...communsNouveaux,
           generer_fiche:genererFiche,slug_articles:slugArticles||null});
@@ -3803,7 +3819,7 @@ Support français|oui|non|bool"></textarea>
           price,rating:existingEs?(existingEs.rating||0):0,url,tags,page:`tools/${folder}/es/${slug}/index.html`,
           plan,langue:'es',traductions:{fr:mainId},ideal_pour:document.getElementById('o-ideal-es').value.trim(),
           fonctionnalites:fonctionnalitesEs,faq:faqEs,presentation:presentationEs,
-          meta_description:metaDescEs,maker,plateformes,url_tarifs:urlTarifs,
+          meta_title:metaTitleEs,meta_description:metaDescEs,maker,plateformes,url_tarifs:urlTarifs,
           interface_fr:interfaceFr,api,mobile,stats:(statsEs.length?statsEs:stats),tutoriels,screenshot_url:screenshot,
           points_forts:pointsFortsEs,limite:limiteEs,idees_utilisation:ideesEs,prompts:promptsEs,tarifs:tarifsEs,changelog:changelogEs,...communsNouveaux,
           generer_fiche:genererFiche,slug_articles:slugArticles||null});
@@ -3815,7 +3831,7 @@ Support français|oui|non|bool"></textarea>
         acces_web:accesWeb,generation_images:generationImages,telechargement_fichiers:telechargementFichiers,
         langues_disponibles:languesDisponibles,integrations,
         points_forts:pointsForts,limite,idees_utilisation:ideesFr,prompts:promptsFr,verifie_le:(document.getElementById('o-verifie-le').value||'') || undefined,alternatives_validees:(document.getElementById('o-alt-validees').value||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6),maker,plateformes,url_tarifs:urlTarifs,
-        interface_fr:interfaceFr,api,mobile,presentation,meta_description:metaDesc,
+        interface_fr:interfaceFr,api,mobile,presentation,meta_title:metaTitle,meta_description:metaDesc,
         screenshot_url:screenshot,stats,fonctionnalites,faq,tutoriels,videotheque,tarifs,changelog,...communsNouveaux,
         generer_fiche:genererFiche,slug_articles:slugArticles||null,
         soumission_id: window.__soumissionEnCours || null,
@@ -4204,6 +4220,7 @@ Support français|oui|non|bool"></textarea>
       ['o-limite', `o-limite-${targetLang}`, 'text'],
       ['o-prompts', `o-prompts-${targetLang}`, 'lignes'],
       ['o-meta-desc',       `o-meta-desc-${targetLang}`,    'text'],
+      ['o-meta-title',      `o-meta-title-${targetLang}`,   'text'],
       ['o-tarifs',          `o-tarifs-${targetLang}`,       'tarifs'],
       ['o-changelog',       `o-changelog-${targetLang}`,    'changelog'],
     ];
@@ -4505,6 +4522,20 @@ Support français|oui|non|bool"></textarea>
       showMsg('warn-notifications','ok-notifications','ok', `✓ ${n} brouillon(s) importé(s), ${ignorees} déjà présent(s). Traduis, vérifie les liens (anciens liens ia-directory.github.io laissés vides), puis publie.`);
       renderNotificationsList();
     } catch (err) { showMsg('warn-notifications','ok-notifications','warn','Import impossible : ' + err.message); }
+  });
+
+  // Compteurs de longueur SEO (avertissement seulement, jamais de blocage)
+  [['o-meta-title', 60], ['o-meta-title-en', 60], ['o-meta-title-es', 60]].forEach(([id, max]) => {
+    const input = document.getElementById(id);
+    const out = document.getElementById('cnt-' + id);
+    if (!input || !out) return;
+    const maj = () => {
+      const n = input.value.trim().length;
+      out.textContent = `${n} / ${max} car.` + (n > max ? ' — trop long, Google risque de tronquer le titre' : '');
+      out.style.color = n > max ? '#f59e0b' : 'var(--text-muted)';
+    };
+    input.addEventListener('input', maj);
+    maj();
   });
 
   document.querySelectorAll('.btn-translate').forEach(btn => {
