@@ -1535,6 +1535,17 @@ Support français|oui|non|bool"></textarea>
 
     <p class="field-hint">Liste contrôlée des catégories d'outils, utilisée comme menu déroulant dans le formulaire Outils (onglet 🛠 Outils) — évite les doublons du type "Texte" / "texte" / "Text" qui fragmenteraient silencieusement une même catégorie.</p>
 
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;">
+      <strong>Page hub « Toutes les catégories » (référencement)</strong>
+      <p class="field-hint">Optionnel. Vide = titre et description générés automatiquement.</p>
+      <label>Titre SEO hub (FR) — 60 car. max</label><input type="text" id="hub-meta-title-fr" maxlength="120">
+      <label>Meta description hub (FR) — 110 car. max</label><textarea id="hub-meta-desc-fr" rows="2"></textarea>
+      <label>Titre SEO hub (EN) — 60 car. max</label><input type="text" id="hub-meta-title-en" maxlength="120">
+      <label>Meta description hub (EN) — 110 car. max</label><textarea id="hub-meta-desc-en" rows="2"></textarea>
+      <label>Titre SEO hub (ES) — 60 car. max</label><input type="text" id="hub-meta-title-es" maxlength="120">
+      <label>Meta description hub (ES) — 110 car. max</label><textarea id="hub-meta-desc-es" rows="2"></textarea>
+      <button type="button" class="btn-submit" id="hub-save-btn" style="background:var(--accent3);margin-top:8px;">Enregistrer le hub</button>
+    </div>
     <div id="cat-form" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;">
       <p class="field-hint" style="margin-bottom:10px;">Renseigne le nom et la description en <strong>français</strong> (langue source), puis clique sur « Traduire depuis le FR » pour générer l'anglais et l'espagnol. Les six champs sont <strong>obligatoires</strong>.</p>
       <label>Nom (FR) *</label>
@@ -1547,12 +1558,35 @@ Support français|oui|non|bool"></textarea>
       </div>
       <label>Nom (EN) *</label>
       <input type="text" id="cat-nom-en">
+      <label>Slug EN (URL) — vide = généré depuis le nom EN</label>
+      <input type="text" id="cat-slug-en" placeholder="productivity">
       <label>Description (EN) *</label>
       <textarea id="cat-desc-en" rows="2"></textarea>
       <label>Nom (ES) *</label>
       <input type="text" id="cat-nom-es">
+      <label>Slug ES (URL) — vide = généré depuis le nom ES</label>
+      <input type="text" id="cat-slug-es" placeholder="productividad">
       <label>Description (ES) *</label>
       <textarea id="cat-desc-es" rows="2"></textarea>
+      <p class="field-hint" style="margin-top:12px;">Référencement (optionnel). Une fois renseigné, le titre et la meta description de la page catégorie ne sont plus générés automatiquement.</p>
+      <label>Titre SEO (FR) — 60 car. max, vide = titre générique</label>
+      <input type="text" id="cat-meta-title-fr" maxlength="120">
+      <small class="field-counter" id="cnt-cat-meta-title-fr"></small>
+      <label>Meta description (FR) — 110 car. max, vide = description</label>
+      <textarea id="cat-meta-desc-fr" rows="2" maxlength="300"></textarea>
+      <small class="field-counter" id="cnt-cat-meta-desc-fr"></small>
+      <label>Titre SEO (EN) — 60 car. max, vide = titre générique</label>
+      <input type="text" id="cat-meta-title-en" maxlength="120">
+      <small class="field-counter" id="cnt-cat-meta-title-en"></small>
+      <label>Meta description (EN) — 110 car. max, vide = description</label>
+      <textarea id="cat-meta-desc-en" rows="2" maxlength="300"></textarea>
+      <small class="field-counter" id="cnt-cat-meta-desc-en"></small>
+      <label>Titre SEO (ES) — 60 car. max, vide = titre générique</label>
+      <input type="text" id="cat-meta-title-es" maxlength="120">
+      <small class="field-counter" id="cnt-cat-meta-title-es"></small>
+      <label>Meta description (ES) — 110 car. max, vide = description</label>
+      <textarea id="cat-meta-desc-es" rows="2" maxlength="300"></textarea>
+      <small class="field-counter" id="cnt-cat-meta-desc-es"></small>
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button type="button" class="btn-submit" id="cat-add-btn" style="background:var(--accent3);margin-bottom:0;">+ Ajouter</button>
         <button type="button" id="cat-cancel-btn" style="display:none;background:none;border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text);cursor:pointer;">Annuler</button>
@@ -2078,7 +2112,7 @@ Support français|oui|non|bool"></textarea>
       if (btn.dataset.tab === 'upgrades') { loadDemandesUpgrade(); }
       if (btn.dataset.tab === 'niches') populateCategorieDatalist();
       if (btn.dataset.tab === 'outils') populateCategorieSelect();
-      if (btn.dataset.tab === 'categories') renderCategoriesList();
+      if (btn.dataset.tab === 'categories') { renderCategoriesList(); chargerHubSeo(); }
       if (btn.dataset.tab === 'notifications') renderNotificationsList();
       if (btn.dataset.tab === 'glossaire') invalidateGlossaireCache();
       if (btn.dataset.tab === 'faq') loadFaqAdmin();
@@ -3008,6 +3042,12 @@ Support français|oui|non|bool"></textarea>
     { id: 'cat-nom-es',  label: 'Nom (ES)',         cle: 'nom_es' },
     { id: 'cat-desc-es', label: 'Description (ES)', cle: 'description_es' },
   ];
+  const CATEGORIE_CHAMPS_SEO = [
+    { id: 'cat-meta-title-fr', cle: 'meta_title_fr' }, { id: 'cat-meta-desc-fr', cle: 'meta_desc_fr' },
+    { id: 'cat-meta-title-en', cle: 'meta_title_en' }, { id: 'cat-meta-desc-en', cle: 'meta_desc_en' },
+    { id: 'cat-meta-title-es', cle: 'meta_title_es' }, { id: 'cat-meta-desc-es', cle: 'meta_desc_es' },
+    { id: 'cat-slug-en', cle: 'slug_en' }, { id: 'cat-slug-es', cle: 'slug_es' },
+  ];
   let categorieEnEdition = null; // catégorie Firestore en cours de modification, sinon null
 
   function lireFormulaireCategorie() {
@@ -3028,10 +3068,12 @@ Support français|oui|non|bool"></textarea>
 
   function remplirFormulaireCategorie(cat) {
     CATEGORIE_CHAMPS.forEach(c => { document.getElementById(c.id).value = cat[c.cle] || ''; });
+    CATEGORIE_CHAMPS_SEO.forEach(c => { document.getElementById(c.id).value = cat[c.cle] || ''; });
   }
 
   function viderFormulaireCategorie() {
     CATEGORIE_CHAMPS.forEach(c => { document.getElementById(c.id).value = ''; });
+    CATEGORIE_CHAMPS_SEO.forEach(c => { document.getElementById(c.id).value = ''; });
     categorieEnEdition = null;
     document.getElementById('cat-add-btn').textContent = '+ Ajouter';
     document.getElementById('cat-cancel-btn').style.display = 'none';
@@ -3108,6 +3150,31 @@ Support français|oui|non|bool"></textarea>
     });
   }
 
+  async function chargerHubSeo() {
+    try {
+      const snap = await getDoc(doc(db, 'config', 'categories_hub'));
+      const d = snap.exists() ? snap.data() : {};
+      ['fr','en','es'].forEach(l => {
+        document.getElementById('hub-meta-title-' + l).value = d['meta_title_' + l] || '';
+        document.getElementById('hub-meta-desc-' + l).value = d['meta_desc_' + l] || '';
+      });
+    } catch (err) { console.error('Hub catégories :', err); }
+  }
+  document.getElementById('hub-save-btn').addEventListener('click', async () => {
+    const btnHub = document.getElementById('hub-save-btn');
+    const data = {};
+    ['fr','en','es'].forEach(l => {
+      data['meta_title_' + l] = document.getElementById('hub-meta-title-' + l).value.trim();
+      data['meta_desc_' + l] = document.getElementById('hub-meta-desc-' + l).value.trim();
+    });
+    btnHub.disabled = true;
+    try {
+      await setDoc(doc(db, 'config', 'categories_hub'), data, { merge: true });
+      showMsg('warn-categories','ok-categories','ok', '✓ Page hub enregistrée.');
+    } catch (err) { showMsg('warn-categories','ok-categories','warn', 'Erreur : ' + err.message); }
+    btnHub.disabled = false;
+  });
+
   document.getElementById('cat-cancel-btn').addEventListener('click', () => viderFormulaireCategorie());
 
   document.getElementById('cat-add-btn').addEventListener('click', async () => {
@@ -3130,6 +3197,18 @@ Support français|oui|non|bool"></textarea>
         return;
       }
 
+      {
+        const seoSaisis = Object.fromEntries(CATEGORIE_CHAMPS_SEO.map(c => [c.cle, (document.getElementById(c.id).value || '').trim()]));
+        for (const l of ['en', 'es']) {
+          const mien = seoSaisis['slug_' + l] ? slugify(seoSaisis['slug_' + l]) : slugify(valeurs['nom_' + l] || '');
+          const autre = mien && existing.find(c => (!categorieEnEdition || c.id !== categorieEnEdition.id) &&
+            (c['slug_' + l] ? slugify(c['slug_' + l]) : slugify(c['nom_' + l] || '')) === mien);
+          if (autre) {
+            showMsg('warn-categories','ok-categories','warn', `Le slug ${l.toUpperCase()} « ${mien} » est déjà utilisé par « ${autre.nom} ». Change le slug de cette langue.`);
+            btn.disabled = false; return;
+          }
+        }
+      }
       const donnees = {
         nom: valeurs.nom,
         description_fr: valeurs.description_fr,
@@ -3137,6 +3216,7 @@ Support français|oui|non|bool"></textarea>
         description_en: valeurs.description_en,
         nom_es: valeurs.nom_es,
         description_es: valeurs.description_es,
+        ...Object.fromEntries(CATEGORIE_CHAMPS_SEO.map(c => [c.cle, c.cle.startsWith('slug_') ? slugify((document.getElementById(c.id).value || '').trim()) : (document.getElementById(c.id).value || '').trim()])),
         updatedAt: serverTimestamp(),
       };
 
@@ -4235,6 +4315,9 @@ Support français|oui|non|bool"></textarea>
     return [
       ['cat-nom-fr',  `cat-nom-${targetLang}`,  'text'],
       ['cat-desc-fr', `cat-desc-${targetLang}`, 'text'],
+      ['cat-nom-fr', `cat-slug-${targetLang}`, 'slug'],
+      ['cat-meta-title-fr', `cat-meta-title-${targetLang}`, 'text'],
+      ['cat-meta-desc-fr', `cat-meta-desc-${targetLang}`, 'text'],
     ];
   }
   function articleFieldsToTranslate(targetLang) {
@@ -4543,6 +4626,13 @@ Support français|oui|non|bool"></textarea>
     };
     input.addEventListener('input', maj);
     maj();
+  });
+
+  [['hub-meta-title-fr',60],['hub-meta-title-en',60],['hub-meta-title-es',60],['hub-meta-desc-fr',110],['hub-meta-desc-en',110],['hub-meta-desc-es',110],['cat-meta-title-fr',60],['cat-meta-title-en',60],['cat-meta-title-es',60],['cat-meta-desc-fr',110],['cat-meta-desc-en',110],['cat-meta-desc-es',110]].forEach(([id, max]) => {
+    const input = document.getElementById(id); const out = document.getElementById('cnt-' + id);
+    if (!input || !out) return;
+    const maj = () => { const n = input.value.trim().length; out.textContent = `${n} / ${max} car.` + (n > max ? ' — trop long' : ''); out.style.color = n > max ? '#f59e0b' : 'var(--text-muted)'; };
+    input.addEventListener('input', maj); maj();
   });
 
   document.querySelectorAll('.btn-translate').forEach(btn => {
