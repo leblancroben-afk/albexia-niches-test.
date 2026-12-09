@@ -1210,212 +1210,56 @@
       <div class="form-col">
         <form id="form-comparateur">
           <fieldset>
-            <legend>Outils comparés</legend>
-            <p class="field-hint">Tapez un nom pour piocher dans les outils déjà indexés (note, prix, logo tirés automatiquement de la fiche). Si l'outil n'est pas encore indexé, laissez le champ de recherche vide et remplissez les champs de secours.</p>
-
-            <div class="row">
-              <div>
-                <label>Outil A — rechercher dans le catalogue</label>
-                <input type="text" id="cp-a-search" placeholder="Tapez le nom…" autocomplete="off">
-                <div class="search-results" id="cp-a-search-results"></div>
-                <div class="field-hint" id="cp-a-resolved-hint" style="display:none;color:var(--accent3);">✓ Outil trouvé dans le catalogue — note/logo/lien synchronisés automatiquement au prochain build.</div>
-              </div>
-              <div>
-                <label>Outil B — rechercher dans le catalogue</label>
-                <input type="text" id="cp-b-search" placeholder="Tapez le nom…" autocomplete="off">
-                <div class="search-results" id="cp-b-search-results"></div>
-                <div class="field-hint" id="cp-b-resolved-hint" style="display:none;color:var(--accent3);">✓ Outil trouvé dans le catalogue — note/logo/lien synchronisés automatiquement au prochain build.</div>
-              </div>
-            </div>
-
-            <button type="button" class="accordion-toggle" data-target="cp-acc-fallback">+ Renseigner un outil non indexé (secours)</button>
-            <div class="accordion-body" id="cp-acc-fallback">
-              <div class="row">
-                <div>
-                  <label>Outil A — nom (secours)</label>
-                  <input type="text" id="cp-a-nom-fallback" placeholder="Nom si non indexé">
-                  <label>Emoji</label>
-                  <input type="text" id="cp-a-emoji-fallback" maxlength="4" placeholder="🤖">
-                  <label>Catégorie</label>
-                  <input type="text" id="cp-a-categorie-fallback" placeholder="Assistant IA">
-                  <label>Note (/5)</label>
-                  <input type="number" id="cp-a-note-fallback" step="0.1" min="0" max="5" placeholder="4.5">
-                  <label>Lien du site</label>
-                  <input type="url" id="cp-a-lien-fallback" placeholder="https://exemple.com">
-                  <label>Prix affiché</label>
-                  <input type="text" id="cp-a-prix-fallback" placeholder="Freemium">
-                </div>
-                <div>
-                  <label>Outil B — nom (secours)</label>
-                  <input type="text" id="cp-b-nom-fallback" placeholder="Nom si non indexé">
-                  <label>Emoji</label>
-                  <input type="text" id="cp-b-emoji-fallback" maxlength="4" placeholder="🤖">
-                  <label>Catégorie</label>
-                  <input type="text" id="cp-b-categorie-fallback" placeholder="Assistant IA">
-                  <label>Note (/5)</label>
-                  <input type="number" id="cp-b-note-fallback" step="0.1" min="0" max="5" placeholder="4.5">
-                  <label>Lien du site</label>
-                  <input type="url" id="cp-b-lien-fallback" placeholder="https://exemple.com">
-                  <label>Prix affiché</label>
-                  <input type="text" id="cp-b-prix-fallback" placeholder="Freemium">
-                </div>
-              </div>
-            </div>
-
-            <label>Outil gagnant</label>
-            <select id="cp-gagnant">
-              <option value="a">Outil A</option>
-              <option value="b">Outil B</option>
-            </select>
-          </fieldset>
-
-          <fieldset>
-            <legend>Champs communs</legend>
-            <label>Slug (URL) — laisser vide pour générer depuis les deux outils</label>
-            <input type="text" id="cp-slug" placeholder="chatgpt-vs-gemini">
+            <legend>Version FR</legend>
             <label>Titre de la page (H1) — obligatoire</label>
             <input type="text" id="cp-titre">
-            <p class="field-hint">La comparaison sera publiée à <code>/comparateur/{slug}/</code> (FR). Les traductions EN/ES, si renseignées plus bas, seront publiées à <code>/comparateur/en/{slug}/</code> et <code>/comparateur/es/{slug}/</code>, sous le même slug.</p>
-            <label>Titre SEO (meta title — optionnel)</label>
+            <label>Slug FR (URL) — vide = généré depuis le titre</label>
+            <input type="text" id="cp-slug" placeholder="chatgpt-vs-claude">
+            <label>Balise title — obligatoire</label>
             <input type="text" id="cp-meta-title" placeholder="Obligatoire — balise title exacte">
-            <label>Meta description SEO (155 car. max)</label>
-            <input type="text" id="cp-meta-description" maxlength="155">
-          </fieldset>
-
-          <fieldset>
-            <legend>Contenu FR (obligatoire)</legend>
-            <label>Résumé (affiché dans le hero) *</label>
-            <textarea id="cp-resume" placeholder="Facultatif (ancien gabarit)"></textarea>
-
-            <label>Critères de comparaison (un par ligne)</label>
-            <p class="field-hint">Format : <code>label|valeur_a|valeur_b|type</code> — <code>type</code> vaut <code>bool</code> (affiche ✓/✗, utiliser <code>oui</code>/<code>non</code>/<code>-</code>) ou <code>texte</code> (affiche la valeur telle quelle). Exemple : <code>Essai gratuit|oui|non|bool</code> ou <code>Prix de base|Freemium|$10/mois|texte</code>.</p>
-            <textarea id="cp-criteres" style="min-height:120px;" placeholder="Prix de base|Freemium|Freemium|texte
-Essai gratuit|oui|oui|bool
-Support français|oui|non|bool"></textarea>
-
-            <label>Points forts Outil A (un par ligne)</label>
-            <textarea id="cp-avantages-a" style="min-height:80px;"></textarea>
-            <label>Points forts Outil B (un par ligne)</label>
-            <textarea id="cp-avantages-b" style="min-height:80px;"></textarea>
-            <label>Limites Outil A (un par ligne)</label>
-            <textarea id="cp-inconvenients-a" style="min-height:80px;"></textarea>
-            <label>Limites Outil B (un par ligne)</label>
-            <textarea id="cp-inconvenients-b" style="min-height:80px;"></textarea>
-
-            <label>Cas d'usage — Choisir Outil A</label>
-            <textarea id="cp-cas-a" placeholder="Choisissez [Outil A] si…"></textarea>
-            <label>Cas d'usage — Choisir Outil B</label>
-            <textarea id="cp-cas-b" placeholder="Choisissez [Outil B] si…"></textarea>
-
-            <label>Texte du verdict</label>
-            <textarea id="cp-verdict-texte" placeholder="Verdict final Albexia…"></textarea>
-
-            <label>FAQ (format : question||réponse, une par ligne)</label>
-            <textarea id="cp-faq" style="min-height:100px;"></textarea>
-          </fieldset>
-
-          <fieldset>
-            <legend>🧩 Contenu HTML de la page (FR)</legend>
-            <p class="field-hint">Si rempli, ce HTML remplace toute la mise en page automatique (résumé, tableau, avantages, verdict, FAQ). Le titre SEO et la meta restent ceux ci-dessus. Le bouton « Traduire » traduit aussi ce contenu.</p>
+            <label>Meta description — obligatoire</label>
+            <textarea id="cp-meta-description" rows="2"></textarea>
+            <label>Contenu HTML de la page — obligatoire</label>
+            <p class="field-hint">Le HTML remplace le contenu de la page. Les balises html/head/nav/footer collées sont retirées automatiquement.</p>
             <button type="button" class="btn-insert-img" data-target="cp-corps-fr">🖼 Insérer une image</button>
             <textarea id="cp-corps-fr" class="code-textarea" style="min-height:220px;"></textarea>
           </fieldset>
 
+          <fieldset>
+            <legend>Version EN</legend>
+            <button type="button" class="btn-translate" data-source="fr" data-target-lang="en" data-form="comparateur">🌐 Traduire depuis le FR</button>
+            <label>Titre EN (H1)</label>
+            <input type="text" id="cp-titre-en">
+            <label>Slug EN (URL)</label>
+            <input type="text" id="cp-slug-en">
+            <label>Balise title EN</label>
+            <input type="text" id="cp-meta-title-en">
+            <label>Meta description EN</label>
+            <textarea id="cp-meta-description-en" rows="2"></textarea>
+            <label>Contenu HTML EN</label>
+            <button type="button" class="btn-insert-img" data-target="cp-corps-en">🖼 Insérer une image</button>
+            <textarea id="cp-corps-en" class="code-textarea" style="min-height:220px;"></textarea>
+          </fieldset>
 
-          <button type="button" class="accordion-toggle" data-target="cp-acc-en">+ Ajouter EN (optionnel)</button>
-          <div class="accordion-body" id="cp-acc-en">
-            <fieldset>
-              <legend>Contenu EN</legend>
-              <button type="button" class="btn-translate" data-source="fr" data-target-lang="en" data-form="comparateur">🌐 Traduire depuis le FR</button>
-              <label>Résumé EN</label>
-              <textarea id="cp-resume-en"></textarea>
-              <label>Critères EN (mêmes lignes, libellés et valeurs texte traduits)</label>
-              <textarea id="cp-criteres-en" style="min-height:120px;"></textarea>
-              <label>Points forts Outil A EN</label>
-              <textarea id="cp-avantages-a-en" style="min-height:80px;"></textarea>
-              <label>Points forts Outil B EN</label>
-              <textarea id="cp-avantages-b-en" style="min-height:80px;"></textarea>
-              <label>Limites Outil A EN</label>
-              <textarea id="cp-inconvenients-a-en" style="min-height:80px;"></textarea>
-              <label>Limites Outil B EN</label>
-              <textarea id="cp-inconvenients-b-en" style="min-height:80px;"></textarea>
-              <label>Cas d'usage — Choisir Outil A EN</label>
-              <textarea id="cp-cas-a-en"></textarea>
-              <label>Cas d'usage — Choisir Outil B EN</label>
-              <textarea id="cp-cas-b-en"></textarea>
-              <label>Texte du verdict EN</label>
-              <textarea id="cp-verdict-texte-en"></textarea>
-              <label>FAQ EN</label>
-              <textarea id="cp-faq-en" style="min-height:100px;"></textarea>
-              <label>Contenu HTML EN</label>
-              <button type="button" class="btn-insert-img" data-target="cp-corps-en">🖼 Insérer une image</button>
-              <textarea id="cp-corps-en" class="code-textarea" style="min-height:220px;"></textarea>
-              <label>Titre SEO EN</label>
-              <input type="text" id="cp-meta-title-en">
-              <label>Titre de la page EN (H1) — obligatoire</label>
-              <input type="text" id="cp-titre-en">
-              <label>Slug EN (URL) — vide = généré depuis le titre EN</label>
-              <input type="text" id="cp-slug-en" placeholder="chatgpt-vs-gemini">
-              <label>Meta description SEO EN (155 car. max)</label>
-              <input type="text" id="cp-meta-description-en" maxlength="155">
-            </fieldset>
-          </div>
-
-          <button type="button" class="accordion-toggle" data-target="cp-acc-es">+ Ajouter ES (optionnel)</button>
-          <div class="accordion-body" id="cp-acc-es">
-            <fieldset>
-              <legend>Contenu ES</legend>
-              <button type="button" class="btn-translate" data-source="fr" data-target-lang="es" data-form="comparateur">🌐 Traduire depuis le FR</button>
-              <label>Resumen ES</label>
-              <textarea id="cp-resume-es"></textarea>
-              <label>Criterios ES (mêmes lignes, libellés et valeurs texte traduits)</label>
-              <textarea id="cp-criteres-es" style="min-height:120px;"></textarea>
-              <label>Puntos fuertes Outil A ES</label>
-              <textarea id="cp-avantages-a-es" style="min-height:80px;"></textarea>
-              <label>Puntos fuertes Outil B ES</label>
-              <textarea id="cp-avantages-b-es" style="min-height:80px;"></textarea>
-              <label>Límites Outil A ES</label>
-              <textarea id="cp-inconvenients-a-es" style="min-height:80px;"></textarea>
-              <label>Límites Outil B ES</label>
-              <textarea id="cp-inconvenients-b-es" style="min-height:80px;"></textarea>
-              <label>Caso de uso — Elegir Outil A ES</label>
-              <textarea id="cp-cas-a-es"></textarea>
-              <label>Caso de uso — Elegir Outil B ES</label>
-              <textarea id="cp-cas-b-es"></textarea>
-              <label>Texto del veredicto ES</label>
-              <textarea id="cp-verdict-texte-es"></textarea>
-              <label>FAQ ES</label>
-              <textarea id="cp-faq-es" style="min-height:100px;"></textarea>
-              <label>Contenu HTML ES</label>
-              <button type="button" class="btn-insert-img" data-target="cp-corps-es">🖼 Insérer une image</button>
-              <textarea id="cp-corps-es" class="code-textarea" style="min-height:220px;"></textarea>
-              <label>Título SEO ES</label>
-              <input type="text" id="cp-meta-title-es">
-              <label>Título de la página ES (H1) — obligatorio</label>
-              <input type="text" id="cp-titre-es">
-              <label>Slug ES (URL) — vacío = generado desde el título ES</label>
-              <input type="text" id="cp-slug-es" placeholder="chatgpt-vs-gemini">
-              <label>Meta descripción SEO ES (155 car. max)</label>
-              <input type="text" id="cp-meta-description-es" maxlength="155">
-            </fieldset>
-          </div>
+          <fieldset>
+            <legend>Version ES</legend>
+            <button type="button" class="btn-translate" data-source="fr" data-target-lang="es" data-form="comparateur">🌐 Traduire depuis le FR</button>
+            <label>Título H1 ES</label>
+            <input type="text" id="cp-titre-es">
+            <label>Slug ES (URL)</label>
+            <input type="text" id="cp-slug-es">
+            <label>Balise title ES</label>
+            <input type="text" id="cp-meta-title-es">
+            <label>Meta description ES</label>
+            <textarea id="cp-meta-description-es" rows="2"></textarea>
+            <label>Contenido HTML ES</label>
+            <button type="button" class="btn-insert-img" data-target="cp-corps-es">🖼 Insérer une image</button>
+            <textarea id="cp-corps-es" class="code-textarea" style="min-height:220px;"></textarea>
+          </fieldset>
 
           <button type="submit" class="btn-submit" id="cp-submit-btn" style="background:var(--accent2);">Publier la comparaison</button>
           <button type="button" class="btn-danger" id="cp-delete-btn" style="display:none;">🗑 Supprimer cette comparaison</button>
         </form>
-      </div>
-      <div class="preview-col">
-        <div class="preview-label">Aperçu</div>
-        <div class="preview-card">
-          <div class="preview-top">
-            <span class="preview-emoji" id="cpp-emoji-a">🤖</span>
-            <div>
-              <div class="preview-name" id="cpp-titre">Outil A vs Outil B</div>
-              <div class="preview-cat" id="cpp-gagnant">Gagnant : —</div>
-            </div>
-          </div>
-          <p class="preview-desc" id="cpp-resume">Le résumé apparaîtra ici.</p>
-        </div>
       </div>
     </div>
   </div>
@@ -4390,21 +4234,11 @@ Support français|oui|non|bool"></textarea>
 
   function cpFieldsToTranslate(targetLang) {
     return [
-      ['cp-resume',            `cp-resume-${targetLang}`,            'text'],
-      ['cp-criteres',          `cp-criteres-${targetLang}`,          'criteres'],
-      ['cp-avantages-a',       `cp-avantages-a-${targetLang}`,       'lignes'],
-      ['cp-avantages-b',       `cp-avantages-b-${targetLang}`,       'lignes'],
-      ['cp-inconvenients-a',   `cp-inconvenients-a-${targetLang}`,   'lignes'],
-      ['cp-inconvenients-b',   `cp-inconvenients-b-${targetLang}`,   'lignes'],
-      ['cp-cas-a',             `cp-cas-a-${targetLang}`,             'text'],
-      ['cp-cas-b',             `cp-cas-b-${targetLang}`,             'text'],
-      ['cp-verdict-texte',     `cp-verdict-texte-${targetLang}`,     'text'],
-      ['cp-faq',               `cp-faq-${targetLang}`,               'faq'],
-      ['cp-corps-fr',          `cp-corps-${targetLang}`,             'html'],
-      ['cp-meta-title',        `cp-meta-title-${targetLang}`,        'text'],
-      ['cp-titre',             `cp-titre-${targetLang}`,             'text'],
-      ['cp-titre',             `cp-slug-${targetLang}`,              'slug'],
-      ['cp-meta-description',  `cp-meta-description-${targetLang}`,  'text'],
+      ['cp-titre',            `cp-titre-${targetLang}`,            'text'],
+      ['cp-titre',            `cp-slug-${targetLang}`,             'slug'],
+      ['cp-meta-title',       `cp-meta-title-${targetLang}`,       'text'],
+      ['cp-meta-description', `cp-meta-description-${targetLang}`, 'text'],
+      ['cp-corps-fr',         `cp-corps-${targetLang}`,            'html'],
     ];
   }
 
@@ -5177,8 +5011,6 @@ Support français|oui|non|bool"></textarea>
     btn.disabled=false;
   });
 
-  let cpResolvedA = null;
-  let cpResolvedB = null;
   let editingComparaison = null;
   let editingComparaisonRelated = [];
   let allComparaisonsCache = null;
@@ -5191,111 +5023,8 @@ Support français|oui|non|bool"></textarea>
   }
   function invalidateComparaisonsCache() { allComparaisonsCache = null; }
 
-  function setupToolPicker(side) {
-    const input   = document.getElementById(`cp-${side}-search`);
-    const results = document.getElementById(`cp-${side}-search-results`);
-    const hint    = document.getElementById(`cp-${side}-resolved-hint`);
-    let debounce = null;
-
-    input.addEventListener('input', () => {
-      clearTimeout(debounce);
-      if (side === 'a') cpResolvedA = null; else cpResolvedB = null;
-      hint.style.display = 'none';
-      const q = input.value.trim();
-      if (!q) { results.classList.remove('open'); results.innerHTML=''; return; }
-      debounce = setTimeout(async () => {
-        const tools = await fetchAllTools();
-        const qNorm = q.toLowerCase();
-        const matches = tools
-          .filter(t => (t.name||'').toLowerCase().includes(qNorm))
-          .filter(t => !t.langue || t.langue === 'fr')
-          .slice(0, 8);
-        if (!matches.length) {
-          results.innerHTML = `<div class="search-result-item" style="cursor:default;color:var(--text-dim);">Aucun outil trouvé — utilisez les champs de secours ci-dessous.</div>`;
-          results.classList.add('open');
-          return;
-        }
-        results.innerHTML = matches.map(t => `
-          <div class="search-result-item" data-slug="${slugify(t.name)}">
-            <span class="search-result-name">${t.emoji||'🤖'} ${t.name}</span>
-            <span class="search-result-meta">${t.note ? t.note+'/5' : ''}</span>
-          </div>
-        `).join('');
-        results.classList.add('open');
-        results.querySelectorAll('.search-result-item[data-slug]').forEach(el => {
-          el.addEventListener('click', () => {
-            const tool = matches.find(t => slugify(t.name) === el.dataset.slug);
-            if (!tool) return;
-            if (side === 'a') cpResolvedA = tool; else cpResolvedB = tool;
-            input.value = tool.name;
-            hint.style.display = 'block';
-            results.classList.remove('open');
-            updateComparaisonPreview();
-          });
-        });
-      }, 200);
-    });
-  }
-  setupToolPicker('a');
-  setupToolPicker('b');
-
-  document.addEventListener('click', e => {
-    ['cp-a-search-results','cp-b-search-results'].forEach(id => {
-      const el = document.getElementById(id);
-      const input = document.getElementById(id.replace('-results',''));
-      if (!input.contains(e.target) && !el.contains(e.target)) el.classList.remove('open');
-    });
-  });
-
-  function nomOutilCP(side) {
-    const resolved = side === 'a' ? cpResolvedA : cpResolvedB;
-    if (resolved) return resolved.name;
-    const fallback = document.getElementById(`cp-${side}-nom-fallback`).value.trim();
-    return fallback || (side === 'a' ? 'Outil A' : 'Outil B');
-  }
-  function updateComparaisonPreview() {
-    const nomA = nomOutilCP('a'), nomB = nomOutilCP('b');
-    document.getElementById('cpp-titre').textContent = `${nomA} vs ${nomB}`;
-    document.getElementById('cpp-emoji-a').textContent = cpResolvedA?.emoji || document.getElementById('cp-a-emoji-fallback').value || '🤖';
-    const gagnant = document.getElementById('cp-gagnant').value === 'b' ? nomB : nomA;
-    document.getElementById('cpp-gagnant').textContent = `Gagnant : ${gagnant}`;
-    document.getElementById('cpp-resume').textContent = document.getElementById('cp-resume').value || 'Le résumé apparaîtra ici.';
-  }
-  ['cp-a-nom-fallback','cp-b-nom-fallback','cp-a-emoji-fallback','cp-resume','cp-gagnant'].forEach(id =>
-    document.getElementById(id).addEventListener('input', updateComparaisonPreview));
-  document.getElementById('cp-gagnant').addEventListener('change', updateComparaisonPreview);
-
-  function parseCriteres(text) {
-    return (text||'').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
-      const [label, a, b, type] = line.split('|').map(s => (s||'').trim());
-      const bool = (type||'').toLowerCase() === 'bool';
-      const toVal = v => {
-        if (!bool) return v;
-        const vNorm = (v||'').toLowerCase();
-        if (['oui','yes','true','✓'].includes(vNorm)) return true;
-        if (['non','no','false','✗'].includes(vNorm)) return false;
-        return null;
-      };
-      return { label, a: toVal(a), b: toVal(b), bool };
-    }).filter(c => c.label);
-  }
-  function critereToLine(c) {
-    const fromVal = v => {
-      if (!c.bool) return v;
-      if (v === true) return 'oui';
-      if (v === false) return 'non';
-      return '-';
-    };
-    return `${c.label}|${fromVal(c.a)}|${fromVal(c.b)}|${c.bool ? 'bool' : 'texte'}`;
-  }
-  function parseLines(text) { return (text||'').split('\n').map(l=>l.trim()).filter(Boolean); }
-  function parseFAQ(text) {
-    return (text||'').split('\n').map(l=>l.trim()).filter(Boolean).map(line => {
-      const [question, reponse] = line.split('||').map(s => (s||'').trim());
-      return { question, reponse };
-    }).filter(f => f.question && f.reponse);
-  }
-  function faqToLine(f) { return `${f.question}||${f.reponse}`; }
+  const cpVal = id => (document.getElementById(id)?.value || '').trim();
+  const cpSet = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
 
   const cpSearchInput   = document.getElementById('cp-search');
   const cpSearchResults = document.getElementById('cp-search-results');
@@ -5303,26 +5032,14 @@ Support français|oui|non|bool"></textarea>
 
   cpSearchInput.addEventListener('input', () => {
     clearTimeout(cpSearchDebounce);
-    const q = cpSearchInput.value.trim();
-    if (!q) { cpSearchResults.classList.remove('open'); cpSearchResults.innerHTML=''; return; }
+    const q = cpSearchInput.value.trim().toLowerCase();
+    if (!q) { cpSearchResults.classList.remove('open'); cpSearchResults.innerHTML = ''; return; }
     cpSearchDebounce = setTimeout(async () => {
-      const comparaisons = await fetchAllComparaisons();
-      const qNorm = q.toLowerCase();
-      const matches = comparaisons
-        .filter(c => (c.slug||'').toLowerCase().includes(qNorm))
-        .filter(c => !c.langue || c.langue === 'fr')
-        .slice(0, 8);
-      if (!matches.length) {
-        cpSearchResults.innerHTML = `<div class="search-result-item" style="cursor:default;color:var(--text-dim);">Aucune comparaison trouvée — ce sera une création.</div>`;
-        cpSearchResults.classList.add('open');
-        return;
-      }
-      cpSearchResults.innerHTML = matches.map(c => `
-        <div class="search-result-item" data-slug="${c.slug}">
-          <span class="search-result-name">⚖️ ${c.slug}</span>
-          <span class="search-result-meta">${c.langue||'fr'}</span>
-        </div>
-      `).join('');
+      const list = await fetchAllComparaisons();
+      const matches = list.filter(c => (c.langue || 'fr') === 'fr' && (c.slug || '').toLowerCase().includes(q)).slice(0, 8);
+      cpSearchResults.innerHTML = matches.length
+        ? matches.map(c => `<div class="search-result-item" data-slug="${c.slug}"><span class="search-result-name">⚖️ ${c.slug}</span><span class="search-result-meta">fr</span></div>`).join('')
+        : `<div class="search-result-item" style="cursor:default;color:var(--text-dim);">Aucune comparaison trouvée — ce sera une création.</div>`;
       cpSearchResults.classList.add('open');
       cpSearchResults.querySelectorAll('.search-result-item[data-slug]').forEach(el => {
         el.addEventListener('click', () => loadComparaisonForEdit(el.dataset.slug, matches));
@@ -5330,121 +5047,56 @@ Support français|oui|non|bool"></textarea>
     }, 200);
   });
 
-  document.addEventListener('click', e => {
-    if (!cpSearchInput.contains(e.target) && !cpSearchResults.contains(e.target)) {
-      cpSearchResults.classList.remove('open');
-    }
-  });
-
   async function loadComparaisonForEdit(slug, list) {
     const comp = list.find(c => c.slug === slug);
     if (!comp) return;
+    const all = await fetchAllComparaisons();
     editingComparaison = comp;
-    editingComparaisonRelated = [];
-    cpResolvedA = null; cpResolvedB = null;
-
-    for (const lang of ['en', 'es']) {
-      const relId = comp.traductions?.[lang];
-      if (relId) {
-        const rel = list.find(c => String(c.id) === String(relId)) || (await fetchAllComparaisons()).find(c => String(c.id) === String(relId));
-        if (rel) editingComparaisonRelated.push(rel);
-      }
-    }
-
-    const tools = await fetchAllTools();
-    if (comp.outil_a_slug) {
-      const t = tools.find(t => slugify(t.name) === comp.outil_a_slug);
-      if (t) { cpResolvedA = t; document.getElementById('cp-a-search').value = t.name; document.getElementById('cp-a-resolved-hint').style.display='block'; }
-    }
-    if (comp.outil_b_slug) {
-      const t = tools.find(t => slugify(t.name) === comp.outil_b_slug);
-      if (t) { cpResolvedB = t; document.getElementById('cp-b-search').value = t.name; document.getElementById('cp-b-resolved-hint').style.display='block'; }
-    }
-
-    setVal('cp-a-nom-fallback', comp.outil_a_nom_fallback);
-    setVal('cp-a-emoji-fallback', comp.outil_a_emoji_fallback);
-    setVal('cp-a-categorie-fallback', comp.outil_a_categorie_fallback);
-    setVal('cp-a-note-fallback', comp.outil_a_note_fallback);
-    setVal('cp-a-lien-fallback', comp.outil_a_lien_fallback);
-    setVal('cp-a-prix-fallback', comp.outil_a_prix_fallback);
-    setVal('cp-b-nom-fallback', comp.outil_b_nom_fallback);
-    setVal('cp-b-emoji-fallback', comp.outil_b_emoji_fallback);
-    setVal('cp-b-categorie-fallback', comp.outil_b_categorie_fallback);
-    setVal('cp-b-note-fallback', comp.outil_b_note_fallback);
-    setVal('cp-b-lien-fallback', comp.outil_b_lien_fallback);
-    setVal('cp-b-prix-fallback', comp.outil_b_prix_fallback);
-
-    const gagnantSide = comp.gagnant_slug && comp.gagnant_slug === comp.outil_b_slug ? 'b' : 'a';
-    setVal('cp-gagnant', gagnantSide);
-
-    setVal('cp-slug', comp.slug);
-    setVal('cp-titre', comp.titre || '');
-    setVal('cp-meta-title', comp.meta_title);
-    setVal('cp-meta-description', comp.meta_description);
-    setVal('cp-resume', comp.resume);
-    setVal('cp-criteres', (comp.criteres||[]).map(critereToLine).join('\n'));
-    setVal('cp-avantages-a', joinLines(comp.avantages?.a, '\n'));
-    setVal('cp-avantages-b', joinLines(comp.avantages?.b, '\n'));
-    setVal('cp-inconvenients-a', joinLines(comp.inconvenients?.a, '\n'));
-    setVal('cp-inconvenients-b', joinLines(comp.inconvenients?.b, '\n'));
-    setVal('cp-cas-a', comp.cas_usage?.choisir_a);
-    setVal('cp-cas-b', comp.cas_usage?.choisir_b);
-    setVal('cp-verdict-texte', comp.verdict?.texte);
-    setVal('cp-faq', (comp.faq||[]).map(faqToLine).join('\n'));
-    setVal('cp-corps-fr', comp.corps_html || '');
-
+    editingComparaisonRelated = Object.values(comp.traductions || {})
+      .map(relId => all.find(c => String(c.id) === String(relId)))
+      .filter(Boolean);
+    cpSet('cp-titre', comp.titre);
+    cpSet('cp-slug', comp.slug);
+    cpSet('cp-meta-title', comp.meta_title);
+    cpSet('cp-meta-description', comp.meta_description);
+    cpSet('cp-corps-fr', comp.corps_html);
     for (const lang of ['en', 'es']) {
       const t = editingComparaisonRelated.find(c => c.langue === lang) || {};
-      setVal(`cp-resume-${lang}`, t.resume);
-      setVal(`cp-criteres-${lang}`, (t.criteres||[]).map(critereToLine).join('\n'));
-      setVal(`cp-avantages-a-${lang}`, joinLines(t.avantages?.a, '\n'));
-      setVal(`cp-avantages-b-${lang}`, joinLines(t.avantages?.b, '\n'));
-      setVal(`cp-inconvenients-a-${lang}`, joinLines(t.inconvenients?.a, '\n'));
-      setVal(`cp-inconvenients-b-${lang}`, joinLines(t.inconvenients?.b, '\n'));
-      setVal(`cp-cas-a-${lang}`, t.cas_usage?.choisir_a);
-      setVal(`cp-cas-b-${lang}`, t.cas_usage?.choisir_b);
-      setVal(`cp-verdict-texte-${lang}`, t.verdict?.texte);
-      setVal(`cp-faq-${lang}`, (t.faq||[]).map(faqToLine).join('\n'));
-      setVal(`cp-corps-${lang}`, t.corps_html || '');
-      setVal(`cp-meta-title-${lang}`, t.meta_title);
-      setVal(`cp-titre-${lang}`, t.titre || '');
-      setVal(`cp-slug-${lang}`, t.slug || '');
-      setVal(`cp-meta-description-${lang}`, t.meta_description);
+      cpSet(`cp-titre-${lang}`, t.titre);
+      cpSet(`cp-slug-${lang}`, t.slug);
+      cpSet(`cp-meta-title-${lang}`, t.meta_title);
+      cpSet(`cp-meta-description-${lang}`, t.meta_description);
+      cpSet(`cp-corps-${lang}`, t.corps_html);
     }
-
-    updateComparaisonPreview();
-
-    document.getElementById('cp-editing-banner').classList.add('open');
     document.getElementById('cp-editing-banner-text').textContent = `Édition : ${comp.slug}`;
+    document.getElementById('cp-editing-banner').classList.add('open');
     document.getElementById('cp-submit-btn').textContent = 'Mettre à jour la comparaison';
-    document.getElementById('cp-delete-btn').style.display = 'block';
-    cpSearchInput.value = ''; cpSearchResults.classList.remove('open'); cpSearchResults.innerHTML='';
+    document.getElementById('cp-delete-btn').style.display = '';
+    cpSearchResults.classList.remove('open');
+    cpSearchResults.innerHTML = '';
+    cpSearchInput.value = '';
   }
 
   function exitComparaisonEditMode() {
     editingComparaison = null;
     editingComparaisonRelated = [];
-    cpResolvedA = null; cpResolvedB = null;
     document.getElementById('form-comparateur').reset();
-    document.getElementById('cp-a-resolved-hint').style.display='none';
-    document.getElementById('cp-b-resolved-hint').style.display='none';
     document.getElementById('cp-editing-banner').classList.remove('open');
     document.getElementById('cp-submit-btn').textContent = 'Publier la comparaison';
     document.getElementById('cp-delete-btn').style.display = 'none';
-    updateComparaisonPreview();
   }
   document.getElementById('cp-editing-cancel').addEventListener('click', exitComparaisonEditMode);
 
   document.getElementById('cp-delete-btn').addEventListener('click', async () => {
     if (!editingComparaison) return;
-    if (!confirm(`Supprimer définitivement la comparaison "${editingComparaison.slug}" ? Cette action est irréversible (la page sera retirée au prochain gen-fiches.js).`)) return;
+    if (!confirm(`Supprimer définitivement la comparaison "${editingComparaison.slug}" ? Cette action est irréversible.`)) return;
     try {
       await deleteDoc(doc(db, 'comparaisons', String(editingComparaison.id || editingComparaison.slug)));
       for (const rel of editingComparaisonRelated) await deleteDoc(doc(db, 'comparaisons', String(rel.id)));
       invalidateComparaisonsCache();
-      showMsg('warn-comparateur','ok-comparateur','ok', `✓ Comparaison supprimée (${1 + editingComparaisonRelated.length} document(s)). Relancez gen-fiches.js pour retirer la page HTML.`);
+      showMsg('warn-comparateur', 'ok-comparateur', 'ok', `✓ Comparaison supprimée (${1 + editingComparaisonRelated.length} document(s)). Relancez gen-fiches.js.`);
       exitComparaisonEditMode();
-    } catch(err) { showMsg('warn-comparateur','ok-comparateur','warn','Erreur : '+err.message); }
+    } catch (err) { showMsg('warn-comparateur', 'ok-comparateur', 'warn', 'Erreur : ' + err.message); }
   });
 
   document.getElementById('form-comparateur').addEventListener('submit', async e => {
@@ -5452,175 +5104,68 @@ Support français|oui|non|bool"></textarea>
     const btn = document.getElementById('cp-submit-btn');
     btn.disabled = true;
     try {
-      const resume = document.getElementById('cp-resume').value.trim();
-      if (!resume) {
-        showMsg('warn-comparateur','ok-comparateur','warn','Le résumé est obligatoire.');
-        btn.disabled=false; return;
+      const langs = ['en', 'es'].filter(l => cpVal(`cp-titre-${l}`) || cpVal(`cp-corps-${l}`));
+      const manquants = [];
+      if (!cpVal('cp-titre')) manquants.push('Titre H1 FR');
+      if (!cpVal('cp-meta-title')) manquants.push('Balise title FR');
+      if (!cpVal('cp-meta-description')) manquants.push('Meta description FR');
+      if (!cpVal('cp-corps-fr')) manquants.push('Contenu HTML FR');
+      for (const l of langs) {
+        const L = l.toUpperCase();
+        if (!cpVal(`cp-titre-${l}`)) manquants.push(`Titre H1 ${L}`);
+        if (!cpVal(`cp-meta-title-${l}`)) manquants.push(`Balise title ${L}`);
+        if (!cpVal(`cp-meta-description-${l}`)) manquants.push(`Meta description ${L}`);
+        if (!cpVal(`cp-corps-${l}`)) manquants.push(`Contenu HTML ${L}`);
       }
-
-      const outilASlug = cpResolvedA ? slugify(cpResolvedA.name) : '';
-      const outilBSlug = cpResolvedB ? slugify(cpResolvedB.name) : '';
-      const nomFallbackA = document.getElementById('cp-a-nom-fallback').value.trim();
-      const nomFallbackB = document.getElementById('cp-b-nom-fallback').value.trim();
-
-      if (!outilASlug && !nomFallbackA) {
-        showMsg('warn-comparateur','ok-comparateur','warn','Outil A : sélectionnez un outil du catalogue ou renseignez au moins le nom de secours.');
-        btn.disabled=false; return;
+      if (manquants.length) {
+        showMsg('warn-comparateur', 'ok-comparateur', 'warn', `Champs obligatoires manquants : ${manquants.join(', ')}.`);
+        btn.disabled = false; return;
       }
-      if (!outilBSlug && !nomFallbackB) {
-        showMsg('warn-comparateur','ok-comparateur','warn','Outil B : sélectionnez un outil du catalogue ou renseignez au moins le nom de secours.');
-        btn.disabled=false; return;
-      }
-
-      {
-        const val = id => (document.getElementById(id)?.value || '').trim();
-        const manquants = ['cp-titre', 'cp-meta-title', 'cp-meta-description', 'cp-corps-fr'].filter(i => !val(i));
-        for (const l of ['en', 'es']) {
-          if (val(`cp-titre-${l}`) || val(`cp-corps-${l}`)) {
-            manquants.push(...['cp-titre', 'cp-meta-title', 'cp-meta-description', 'cp-corps'].map(i => i.endsWith('-') ? i : `${i}-${l}`).filter(i => !val(i)));
-          }
-        }
-        if (manquants.length) {
-          alert(`Champs obligatoires manquants : ${manquants.join(', ')}. Une comparaison n'est publiée que si son titre, sa balise title, sa meta description et son contenu HTML sont renseignés.`);
-          btn.disabled = false; return;
-        }
-      }
-      // Slug FR = saisi, sinon généré depuis le titre H1 (plus depuis les outils)
-      let slug = document.getElementById('cp-slug').value.trim() || slugify(document.getElementById('cp-titre').value.trim());
-      if (editingComparaison && editingComparaison.slug) slug = editingComparaison.slug;
 
       const existing = await fetchAllComparaisons();
-      if (!editingComparaison) {
-        const dup = existing.find(c => c.slug === slug);
-        if (dup && !confirm(`Une comparaison avec le slug "${slug}" existe déjà. Voulez-vous vraiment créer un doublon ? (Préférez plutôt la rechercher ci-dessus pour la modifier.)`)) {
-          btn.disabled=false; return;
-        }
+      let slug = cpVal('cp-slug') || slugify(cpVal('cp-titre'));
+      if (editingComparaison && editingComparaison.slug) slug = editingComparaison.slug;
+      const id = editingComparaison ? String(editingComparaison.id || editingComparaison.slug) : slug;
+
+      if (!editingComparaison && existing.find(c => c.slug === slug && (c.langue || 'fr') === 'fr')) {
+        showMsg('warn-comparateur', 'ok-comparateur', 'warn', `Une comparaison avec le slug "${slug}" existe déjà. Recherche-la pour la modifier, ou change le slug.`);
+        btn.disabled = false; return;
       }
 
-      const gagnantSide = document.getElementById('cp-gagnant').value;
-      const gagnantSlug = gagnantSide === 'b' ? (outilBSlug || slugify(nomFallbackB)) : (outilASlug || slugify(nomFallbackA));
-
-      const id = editingComparaison ? (editingComparaison.id || editingComparaison.slug) : slug;
-
-      const docData = {
-        corps_html: document.getElementById('cp-corps-fr').value.trim(),
-        id, slug, langue: 'fr',
-        outil_a_slug: outilASlug,
-        outil_a_nom_fallback: nomFallbackA,
-        outil_a_emoji_fallback: document.getElementById('cp-a-emoji-fallback').value.trim(),
-        outil_a_categorie_fallback: document.getElementById('cp-a-categorie-fallback').value.trim(),
-        outil_a_note_fallback: document.getElementById('cp-a-note-fallback').value.trim(),
-        outil_a_lien_fallback: document.getElementById('cp-a-lien-fallback').value.trim(),
-        outil_a_prix_fallback: document.getElementById('cp-a-prix-fallback').value.trim(),
-        outil_b_slug: outilBSlug,
-        outil_b_nom_fallback: nomFallbackB,
-        outil_b_emoji_fallback: document.getElementById('cp-b-emoji-fallback').value.trim(),
-        outil_b_categorie_fallback: document.getElementById('cp-b-categorie-fallback').value.trim(),
-        outil_b_note_fallback: document.getElementById('cp-b-note-fallback').value.trim(),
-        outil_b_lien_fallback: document.getElementById('cp-b-lien-fallback').value.trim(),
-        outil_b_prix_fallback: document.getElementById('cp-b-prix-fallback').value.trim(),
-        gagnant_slug: gagnantSlug,
-        meta_title: document.getElementById('cp-meta-title').value.trim(),
-        titre: document.getElementById('cp-titre').value.trim(),
-        meta_description: document.getElementById('cp-meta-description').value.trim(),
-        resume,
-        criteres: parseCriteres(document.getElementById('cp-criteres').value),
-        avantages: {
-          a: parseLines(document.getElementById('cp-avantages-a').value),
-          b: parseLines(document.getElementById('cp-avantages-b').value),
-        },
-        inconvenients: {
-          a: parseLines(document.getElementById('cp-inconvenients-a').value),
-          b: parseLines(document.getElementById('cp-inconvenients-b').value),
-        },
-        cas_usage: {
-          choisir_a: document.getElementById('cp-cas-a').value.trim(),
-          choisir_b: document.getElementById('cp-cas-b').value.trim(),
-        },
-        verdict: {
-          gagnant: gagnantSide === 'b' ? nomOutilCP('b') : nomOutilCP('a'),
-          texte: document.getElementById('cp-verdict-texte').value.trim(),
-        },
-        faq: parseFAQ(document.getElementById('cp-faq').value),
-        traductions: {},
-      };
-
-      const existingRelEn = editingComparaisonRelated.find(c => c.langue === 'en');
-      const existingRelEs = editingComparaisonRelated.find(c => c.langue === 'es');
+      const traductions = {};
       const toWrite = [];
-
-      for (const [lang, existingRel] of [['en', existingRelEn], ['es', existingRelEs]]) {
-        const resumeT = document.getElementById(`cp-resume-${lang}`).value.trim();
-        const critT   = document.getElementById(`cp-criteres-${lang}`).value.trim();
-        const aAvT    = document.getElementById(`cp-avantages-a-${lang}`).value.trim();
-        const bAvT    = document.getElementById(`cp-avantages-b-${lang}`).value.trim();
-        const aIncT   = document.getElementById(`cp-inconvenients-a-${lang}`).value.trim();
-        const bIncT   = document.getElementById(`cp-inconvenients-b-${lang}`).value.trim();
-        const casAT   = document.getElementById(`cp-cas-a-${lang}`).value.trim();
-        const casBT   = document.getElementById(`cp-cas-b-${lang}`).value.trim();
-        const verdictT= document.getElementById(`cp-verdict-texte-${lang}`).value.trim();
-        const faqT    = document.getElementById(`cp-faq-${lang}`).value.trim();
-        const titleT  = document.getElementById(`cp-meta-title-${lang}`).value.trim();
-        const descT   = document.getElementById(`cp-meta-description-${lang}`).value.trim();
-
-        const hasContent = document.getElementById(`cp-titre-${lang}`).value.trim() && document.getElementById(`cp-corps-${lang}`).value.trim();
-        if (!hasContent) continue;
-
-        const relId   = existingRel ? existingRel.id : `${id}-${lang}`;
-        // Même slug que le FR (plus de suffixe -en/-es) : EN/ES vivent
-        // maintenant dans comparateur/en/{slug}/ et comparateur/es/{slug}/,
-        // le dossier de langue suffit à éviter toute collision d'URL.
-        const relSlug = slugify(document.getElementById(`cp-slug-${lang}`).value.trim())
-          || (existingRel ? existingRel.slug : '')
-          || slugify(document.getElementById(`cp-titre-${lang}`).value.trim())
-          || slug;
-        docData.traductions[lang] = relId;
-
+      for (const lang of langs) {
+        const existingRel = editingComparaisonRelated.find(c => c.langue === lang);
+        const relId = existingRel ? String(existingRel.id) : `${id}-${lang}`;
+        const relSlug = slugify(cpVal(`cp-slug-${lang}`)) || (existingRel ? existingRel.slug : '') || slugify(cpVal(`cp-titre-${lang}`));
+        if (existing.find(c => c.langue === lang && c.slug === relSlug && String(c.id) !== relId)) {
+          showMsg('warn-comparateur', 'ok-comparateur', 'warn', `Le slug ${lang.toUpperCase()} "${relSlug}" est déjà utilisé par une autre comparaison.`);
+          btn.disabled = false; return;
+        }
+        traductions[lang] = relId;
         toWrite.push({
-          id: relId, slug: relSlug, langue: lang,
-          titre: document.getElementById(`cp-titre-${lang}`).value.trim(),
-          traductions: { fr: id },
-          outil_a_slug: outilASlug, outil_a_nom_fallback: nomFallbackA,
-          outil_a_emoji_fallback: docData.outil_a_emoji_fallback,
-          outil_a_categorie_fallback: docData.outil_a_categorie_fallback,
-          outil_a_note_fallback: docData.outil_a_note_fallback,
-          outil_a_lien_fallback: docData.outil_a_lien_fallback,
-          outil_a_prix_fallback: docData.outil_a_prix_fallback,
-          outil_b_slug: outilBSlug, outil_b_nom_fallback: nomFallbackB,
-          outil_b_emoji_fallback: docData.outil_b_emoji_fallback,
-          outil_b_categorie_fallback: docData.outil_b_categorie_fallback,
-          outil_b_note_fallback: docData.outil_b_note_fallback,
-          outil_b_lien_fallback: docData.outil_b_lien_fallback,
-          outil_b_prix_fallback: docData.outil_b_prix_fallback,
-          gagnant_slug: gagnantSlug,
-          meta_title: titleT, meta_description: descT,
-          resume: resumeT,
-          criteres: parseCriteres(critT),
-          avantages: { a: parseLines(aAvT), b: parseLines(bAvT) },
-          inconvenients: { a: parseLines(aIncT), b: parseLines(bIncT) },
-          cas_usage: { choisir_a: casAT, choisir_b: casBT },
-          verdict: { gagnant: docData.verdict.gagnant, texte: verdictT },
-          faq: parseFAQ(faqT),
+          id: relId, slug: relSlug, langue: lang, titre: cpVal(`cp-titre-${lang}`),
+          meta_title: cpVal(`cp-meta-title-${lang}`), meta_description: cpVal(`cp-meta-description-${lang}`),
           corps_html: document.getElementById(`cp-corps-${lang}`).value.trim(),
+          traductions: { fr: id },
         });
       }
 
-      if (editingComparaison) {
-        if (existingRelEn && !docData.traductions.en) await deleteDoc(doc(db, 'comparaisons', String(existingRelEn.id)));
-        if (existingRelEs && !docData.traductions.es) await deleteDoc(doc(db, 'comparaisons', String(existingRelEs.id)));
-      }
+      await setDoc(doc(db, 'comparaisons', id), {
+        id, slug, langue: 'fr', titre: cpVal('cp-titre'),
+        meta_title: cpVal('cp-meta-title'), meta_description: cpVal('cp-meta-description'),
+        corps_html: document.getElementById('cp-corps-fr').value.trim(),
+        traductions, updatedAt: serverTimestamp(),
+      });
+      for (const d of toWrite) await setDoc(doc(db, 'comparaisons', String(d.id)), { ...d, updatedAt: serverTimestamp() });
 
-      docData.updatedAt = serverTimestamp();
-      await setDoc(doc(db, 'comparaisons', String(id)), docData);
-      for (const d of toWrite) await setDoc(doc(db, 'comparaisons', String(d.id)), {...d, updatedAt: serverTimestamp()});
       invalidateComparaisonsCache();
-
-      const action = editingComparaison ? 'mise à jour' : 'publiée';
-      showMsg('warn-comparateur','ok-comparateur','ok',
-        `✓ Comparaison ${action} (slug "${slug}"). Relancez gen-fiches.js pour publier/nettoyer la page HTML.`);
+      showMsg('warn-comparateur', 'ok-comparateur', 'ok', `✓ Comparaison enregistrée (${1 + toWrite.length} version(s)). Relancez gen-fiches.js.`);
       exitComparaisonEditMode();
-    } catch(err) { showMsg('warn-comparateur','ok-comparateur','warn','Erreur : '+err.message); }
-    btn.disabled=false;
+    } catch (err) {
+      showMsg('warn-comparateur', 'ok-comparateur', 'warn', 'Erreur : ' + err.message);
+    }
+    btn.disabled = false;
   });
 
   const NICHES_SEUIL_ALERTE = 6;
