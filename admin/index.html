@@ -1285,7 +1285,7 @@
           <fieldset>
             <legend>Contenu FR (obligatoire)</legend>
             <label>Résumé (affiché dans le hero) *</label>
-            <textarea id="cp-resume" required placeholder="150-250 caractères recommandés"></textarea>
+            <textarea id="cp-resume" placeholder="Facultatif (ancien gabarit)"></textarea>
 
             <label>Critères de comparaison (un par ligne)</label>
             <p class="field-hint">Format : <code>label|valeur_a|valeur_b|type</code> — <code>type</code> vaut <code>bool</code> (affiche ✓/✗, utiliser <code>oui</code>/<code>non</code>/<code>-</code>) ou <code>texte</code> (affiche la valeur telle quelle). Exemple : <code>Essai gratuit|oui|non|bool</code> ou <code>Prix de base|Freemium|$10/mois|texte</code>.</p>
@@ -5485,12 +5485,8 @@ Support français|oui|non|bool"></textarea>
           btn.disabled = false; return;
         }
       }
-      let slug = document.getElementById('cp-slug').value.trim();
-      if (!slug) {
-        const nomA = outilASlug || slugify(nomFallbackA);
-        const nomB = outilBSlug || slugify(nomFallbackB);
-        slug = `${nomA}-vs-${nomB}`;
-      }
+      // Slug FR = saisi, sinon généré depuis le titre H1 (plus depuis les outils)
+      let slug = document.getElementById('cp-slug').value.trim() || slugify(document.getElementById('cp-titre').value.trim());
       if (editingComparaison && editingComparaison.slug) slug = editingComparaison.slug;
 
       const existing = await fetchAllComparaisons();
@@ -5567,7 +5563,7 @@ Support français|oui|non|bool"></textarea>
         const titleT  = document.getElementById(`cp-meta-title-${lang}`).value.trim();
         const descT   = document.getElementById(`cp-meta-description-${lang}`).value.trim();
 
-        const hasContent = resumeT && critT;
+        const hasContent = document.getElementById(`cp-titre-${lang}`).value.trim() && document.getElementById(`cp-corps-${lang}`).value.trim();
         if (!hasContent) continue;
 
         const relId   = existingRel ? existingRel.id : `${id}-${lang}`;
