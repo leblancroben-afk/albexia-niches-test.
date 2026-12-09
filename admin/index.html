@@ -4546,7 +4546,7 @@
           } else if (format === 'criteres') {
             destEl.value = await translateCriteres(srcText, targetLang);
           } else if (format === 'slug') {
-            destEl.value = slugify(await translateText(srcText, targetLang, 'text'));
+            destEl.value = slugCourt(await translateText(srcText, targetLang, 'text'));
           } else {
             destEl.value = await translateText(srcText, targetLang, format);
           }
@@ -5011,6 +5011,9 @@
     btn.disabled=false;
   });
 
+  // Slug généré à partir du texte, sans troncature : le slug est une URL, il n'est jamais coupé.
+  function slugCourt(texte) { return slugify(texte || ''); }
+
   let editingComparaison = null;
   let editingComparaisonRelated = [];
   let allComparaisonsCache = null;
@@ -5057,6 +5060,7 @@
       .filter(Boolean);
     cpSet('cp-titre', comp.titre);
     cpSet('cp-slug', comp.slug);
+    if (comp.slug) document.getElementById('cp-slug').dataset.manuel = '1';
     cpSet('cp-meta-title', comp.meta_title);
     cpSet('cp-meta-description', comp.meta_description);
     cpSet('cp-corps-fr', comp.corps_html);
@@ -5064,6 +5068,7 @@
       const t = editingComparaisonRelated.find(c => c.langue === lang) || {};
       cpSet(`cp-titre-${lang}`, t.titre);
       cpSet(`cp-slug-${lang}`, t.slug);
+      if (t.slug) document.getElementById(`cp-slug-${lang}`).dataset.manuel = '1';
       cpSet(`cp-meta-title-${lang}`, t.meta_title);
       cpSet(`cp-meta-description-${lang}`, t.meta_description);
       cpSet(`cp-corps-${lang}`, t.corps_html);
@@ -5077,10 +5082,18 @@
     cpSearchInput.value = '';
   }
 
+  // Slug généré en direct depuis le H1, tant que tu n'as pas modifié le slug à la main
+  [['cp-titre', 'cp-slug'], ['cp-titre-en', 'cp-slug-en'], ['cp-titre-es', 'cp-slug-es']].forEach(([t, s]) => {
+    const titreEl = document.getElementById(t), slugEl = document.getElementById(s);
+    titreEl.addEventListener('input', () => { if (!slugEl.dataset.manuel) slugEl.value = slugify(titreEl.value); });
+    slugEl.addEventListener('input', () => { slugEl.dataset.manuel = slugEl.value ? '1' : ''; });
+  });
+
   function exitComparaisonEditMode() {
     editingComparaison = null;
     editingComparaisonRelated = [];
     document.getElementById('form-comparateur').reset();
+    ['cp-slug', 'cp-slug-en', 'cp-slug-es'].forEach(id => { delete document.getElementById(id).dataset.manuel; });
     document.getElementById('cp-editing-banner').classList.remove('open');
     document.getElementById('cp-submit-btn').textContent = 'Publier la comparaison';
     document.getElementById('cp-delete-btn').style.display = 'none';
@@ -5123,11 +5136,10 @@
       }
 
       const existing = await fetchAllComparaisons();
-      let slug = cpVal('cp-slug') || slugify(cpVal('cp-titre'));
-      if (editingComparaison && editingComparaison.slug) slug = editingComparaison.slug;
+      const slug = cpVal('cp-slug') || slugify(cpVal('cp-titre'));
       const id = editingComparaison ? String(editingComparaison.id || editingComparaison.slug) : slug;
 
-      if (!editingComparaison && existing.find(c => c.slug === slug && (c.langue || 'fr') === 'fr')) {
+      if (existing.find(c => c.slug === slug && (c.langue || 'fr') === 'fr' && String(c.id) !== id)) {
         showMsg('warn-comparateur', 'ok-comparateur', 'warn', `Une comparaison avec le slug "${slug}" existe déjà. Recherche-la pour la modifier, ou change le slug.`);
         btn.disabled = false; return;
       }
@@ -5137,7 +5149,7 @@
       for (const lang of langs) {
         const existingRel = editingComparaisonRelated.find(c => c.langue === lang);
         const relId = existingRel ? String(existingRel.id) : `${id}-${lang}`;
-        const relSlug = slugify(cpVal(`cp-slug-${lang}`)) || (existingRel ? existingRel.slug : '') || slugify(cpVal(`cp-titre-${lang}`));
+        const relSlug = cpVal(`cp-slug-${lang}`) || (existingRel ? existingRel.slug : '') || slugify(cpVal(`cp-titre-${lang}`));
         if (existing.find(c => c.langue === lang && c.slug === relSlug && String(c.id) !== relId)) {
           showMsg('warn-comparateur', 'ok-comparateur', 'warn', `Le slug ${lang.toUpperCase()} "${relSlug}" est déjà utilisé par une autre comparaison.`);
           btn.disabled = false; return;
