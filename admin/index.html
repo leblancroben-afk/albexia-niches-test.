@@ -1211,6 +1211,18 @@
         <form id="form-comparateur">
           <fieldset>
             <legend>Version FR</legend>
+            <label>Image de couverture (og:image — URL absolue)</label>
+            <div class="art-img-upload">
+              <div class="art-img-preview" id="cp-cover-preview" style="display:none">
+                <img id="cp-cover-preview-img" src="" alt="">
+                <button type="button" class="art-img-remove" id="cp-cover-remove" title="Retirer l'image">✕</button>
+              </div>
+              <button type="button" class="art-img-upload-btn" id="cp-cover-btn">⬆ Choisir une image</button>
+              <input type="file" id="cp-cover-file" accept="image/*" style="display:none">
+              <span class="art-img-status" id="cp-cover-status"></span>
+            </div>
+            <input type="url" id="cp-og-image" placeholder="https://albexia.com/image/mon-comparatif-og.png">
+            <p class="field-hint">Même envoi que pour les articles (max 5 Mo). L'URL obtenue est utilisée comme image de couverture et og:image ; tu peux aussi coller une URL.</p>
             <label>Titre de la page (H1) — obligatoire</label>
             <input type="text" id="cp-titre">
             <label>Slug FR (URL) — vide = généré depuis le titre</label>
@@ -5064,6 +5076,8 @@
     cpSet('cp-meta-title', comp.meta_title);
     cpSet('cp-meta-description', comp.meta_description);
     cpSet('cp-corps-fr', comp.corps_html);
+    cpSet('cp-og-image', comp.og_image);
+    cpCoverRefresh();
     for (const lang of ['en', 'es']) {
       const t = editingComparaisonRelated.find(c => c.langue === lang) || {};
       cpSet(`cp-titre-${lang}`, t.titre);
@@ -5089,10 +5103,36 @@
     slugEl.addEventListener('input', () => { slugEl.dataset.manuel = slugEl.value ? '1' : ''; });
   });
 
+  // Image de couverture : même envoi que les articles
+  document.getElementById('cp-cover-btn').addEventListener('click', () => document.getElementById('cp-cover-file').click());
+  document.getElementById('cp-cover-file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    mediaDoUpload(f, 'cp-cover-btn', 'cp-cover-status', url => {
+      document.getElementById('cp-og-image').value = url;
+      document.getElementById('cp-cover-status').textContent = '✓ Image envoyée';
+      cpCoverRefresh();
+    });
+  });
+
+  function cpCoverRefresh() {
+    const url = cpVal('cp-og-image');
+    const box = document.getElementById('cp-cover-preview');
+    const img = document.getElementById('cp-cover-preview-img');
+    img.src = url || '';
+    box.style.display = url ? '' : 'none';
+  }
+  document.getElementById('cp-og-image').addEventListener('input', cpCoverRefresh);
+  document.getElementById('cp-cover-remove').addEventListener('click', () => {
+    document.getElementById('cp-og-image').value = '';
+    document.getElementById('cp-cover-status').textContent = '';
+    cpCoverRefresh();
+  });
+
   function exitComparaisonEditMode() {
     editingComparaison = null;
     editingComparaisonRelated = [];
     document.getElementById('form-comparateur').reset();
+    cpCoverRefresh();
     ['cp-slug', 'cp-slug-en', 'cp-slug-es'].forEach(id => { delete document.getElementById(id).dataset.manuel; });
     document.getElementById('cp-editing-banner').classList.remove('open');
     document.getElementById('cp-submit-btn').textContent = 'Publier la comparaison';
@@ -5159,12 +5199,13 @@
           id: relId, slug: relSlug, langue: lang, titre: cpVal(`cp-titre-${lang}`),
           meta_title: cpVal(`cp-meta-title-${lang}`), meta_description: cpVal(`cp-meta-description-${lang}`),
           corps_html: document.getElementById(`cp-corps-${lang}`).value.trim(),
+          og_image: cpVal('cp-og-image'),
           traductions: { fr: id },
         });
       }
 
       await setDoc(doc(db, 'comparaisons', id), {
-        id, slug, langue: 'fr', titre: cpVal('cp-titre'),
+        id, slug, langue: 'fr', titre: cpVal('cp-titre'), og_image: cpVal('cp-og-image'),
         meta_title: cpVal('cp-meta-title'), meta_description: cpVal('cp-meta-description'),
         corps_html: document.getElementById('cp-corps-fr').value.trim(),
         traductions, updatedAt: serverTimestamp(),
