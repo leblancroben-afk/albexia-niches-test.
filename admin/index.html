@@ -1034,7 +1034,7 @@
             </div>
             <label>Slug (URL) — laisser vide pour générer depuis le titre FR</label>
             <input type="text" id="a-slug" placeholder="ia-generative-expliquee-simplement">
-            <p class="field-hint">L'article sera publié à <code>/articles/{langue}/{slug}/index.html</code>. Le slug est partagé entre FR/EN/ES.</p>
+            <p class="field-hint">L'article sera publié à <code>/articles/{langue}/{slug}/</code>. Le slug FR est défini ici. Les slugs EN et ES sont remplis automatiquement depuis les titres traduits, et peuvent être modifiés.</p>
             <label>Tags (séparés par virgules)</label>
             <input type="text" id="a-tags" placeholder="IA Générative, LLM, ChatGPT">
             <label>Auteur</label>
@@ -1112,6 +1112,9 @@
               <button type="button" class="btn-translate" data-source="fr" data-target-lang="en" data-form="article">🌐 Traduire depuis le FR</button>
               <label>Titre EN</label>
               <input type="text" id="a-title-en">
+              <label>Slug EN (URL, en anglais, sans accents)</label>
+              <input type="text" id="a-slug-en" placeholder="ai-explained-simply">
+              <p class="field-hint">Vide = généré depuis le titre EN. Un article existant garde son ancien slug tant que tu ne le modifies pas.</p>
               <label>Extrait EN</label>
               <textarea id="a-excerpt-en"></textarea>
               <label>Meta description EN</label>
@@ -1137,6 +1140,9 @@
               <button type="button" class="btn-translate" data-source="fr" data-target-lang="es" data-form="article">🌐 Traduire depuis le FR</button>
               <label>Titre ES</label>
               <input type="text" id="a-title-es">
+              <label>Slug ES (URL, en espagnol, sans accents)</label>
+              <input type="text" id="a-slug-es" placeholder="ia-explicada-simple">
+              <p class="field-hint">Vide = généré depuis le titre ES. Un article existant garde son ancien slug tant que tu ne le modifies pas.</p>
               <label>Extrait ES</label>
               <textarea id="a-excerpt-es"></textarea>
               <label>Meta descripción ES</label>
@@ -1267,7 +1273,7 @@
             <legend>Champs communs</legend>
             <label>Slug (URL) — laisser vide pour générer depuis les deux outils</label>
             <input type="text" id="cp-slug" placeholder="chatgpt-vs-gemini">
-            <p class="field-hint">La comparaison sera publiée à <code>/comparateur/{slug}/index.html</code> (FR). Les traductions EN/ES, si renseignées plus bas, seront publiées à <code>/comparateur/en/{slug}/</code> et <code>/comparateur/es/{slug}/</code>, sous le même slug.</p>
+            <p class="field-hint">La comparaison sera publiée à <code>/comparateur/{slug}/</code> (FR). Les traductions EN/ES, si renseignées plus bas, seront publiées à <code>/comparateur/en/{slug}/</code> et <code>/comparateur/es/{slug}/</code>, sous le même slug.</p>
             <label>Titre SEO (meta title — optionnel)</label>
             <input type="text" id="cp-meta-title" placeholder="ChatGPT vs Gemini — Comparaison complète | Albexia">
             <label>Meta description SEO (155 car. max)</label>
@@ -1418,7 +1424,7 @@ Support français|oui|non|bool"></textarea>
             <p class="field-hint">Tape une catégorie existante (suggérée automatiquement) ou une nouvelle si besoin — aucune liste figée.</p>
             <label>Slug (URL) — laisser vide pour générer automatiquement</label>
             <input type="text" id="nc-slug" placeholder="ia-pour-les-avocats">
-            <p class="field-hint">Publié à <code>/niches/{slug}/index.html</code>.</p>
+            <p class="field-hint">Publié à <code>/niches/{slug}/</code>.</p>
             <label>Statut</label>
             <select id="nc-status">
               <option value="brouillon">Brouillon (non généré par gen-fiches.js)</option>
@@ -1646,7 +1652,7 @@ Support français|oui|non|bool"></textarea>
             <input type="text" id="gc-terme" required placeholder="Prompt">
             <label>Slug (URL) — laisser vide pour générer automatiquement</label>
             <input type="text" id="gc-slug" placeholder="prompt">
-            <p class="field-hint">Publié à <code>/glossaire/{slug}/index.html</code>.</p>
+            <p class="field-hint">Publié à <code>/glossaire/{slug}/</code>.</p>
             <label>Niveau</label>
             <select id="gc-niveau">
               <option value="debutant">🌱 Débutant</option>
@@ -3802,7 +3808,7 @@ Support français|oui|non|bool"></textarea>
         const enId = existingEn ? existingEn.id : `${mainId}-en`;
         traductions.en = enId;
         toWrite.push({id:enId,name:nameEn,category:cat,emoji,favicon,description:descEn,
-          price,rating:existingEn?(existingEn.rating||0):0,url,tags,page:`tools/${folder}/en/${slug}/index.html`,
+          price,rating:existingEn?(existingEn.rating||0):0,url,tags,page:`tools/${folder}/en/${slug}/`,
           plan,langue:'en',traductions:{fr:mainId},ideal_pour:document.getElementById('o-ideal-en').value.trim(),
           fonctionnalites:fonctionnalitesEn,faq:faqEn,presentation:presentationEn,
           meta_title:metaTitleEn,meta_description:metaDescEn,maker,plateformes,url_tarifs:urlTarifs,
@@ -3816,7 +3822,7 @@ Support français|oui|non|bool"></textarea>
         const esId = existingEs ? existingEs.id : `${mainId}-es`;
         traductions.es = esId;
         toWrite.push({id:esId,name:nameEs,category:cat,emoji,favicon,description:descEs,
-          price,rating:existingEs?(existingEs.rating||0):0,url,tags,page:`tools/${folder}/es/${slug}/index.html`,
+          price,rating:existingEs?(existingEs.rating||0):0,url,tags,page:`tools/${folder}/es/${slug}/`,
           plan,langue:'es',traductions:{fr:mainId},ideal_pour:document.getElementById('o-ideal-es').value.trim(),
           fonctionnalites:fonctionnalitesEs,faq:faqEs,presentation:presentationEs,
           meta_title:metaTitleEs,meta_description:metaDescEs,maker,plateformes,url_tarifs:urlTarifs,
@@ -4234,6 +4240,7 @@ Support français|oui|non|bool"></textarea>
   function articleFieldsToTranslate(targetLang) {
     return [
       ['a-title-fr',    `a-title-${targetLang}`,     'text'],
+      ['a-title-fr',    `a-slug-${targetLang}`,      'slug'],
       ['a-excerpt-fr',  `a-excerpt-${targetLang}`,    'text'],
       ['a-meta-desc-fr',`a-meta-desc-${targetLang}`,  'text'],
       ['a-corps-fr',    `a-corps-${targetLang}`,      'html'],
@@ -4571,6 +4578,9 @@ Support français|oui|non|bool"></textarea>
         const srcText = srcEl.value;
         if (!srcText || !srcText.trim()) continue;
 
+        // Slug : ne rempli que s'il est vide, pour ne jamais changer l'URL d'un article existant
+        if (format === 'slug' && destEl.value.trim()) continue;
+
         try {
           if (format === 'faq') {
             destEl.value = await translateFaq(srcText, targetLang);
@@ -4584,6 +4594,8 @@ Support français|oui|non|bool"></textarea>
             destEl.value = await translateLignes(srcText, targetLang);
           } else if (format === 'criteres') {
             destEl.value = await translateCriteres(srcText, targetLang);
+          } else if (format === 'slug') {
+            destEl.value = slugify(await translateText(srcText, targetLang, 'text'));
           } else {
             destEl.value = await translateText(srcText, targetLang, format);
           }
@@ -4848,6 +4860,7 @@ Support français|oui|non|bool"></textarea>
     const en = editingArticleRelated.find(a => a.langue === 'en');
     const es = editingArticleRelated.find(a => a.langue === 'es');
     setVal('a-title-en', en ? en.title : '');
+    setVal('a-slug-en', en ? (en.slug || '') : '');
     setVal('a-excerpt-en', en ? en.excerpt : '');
     setVal('a-meta-desc-en', en ? en.meta_description : '');
     setVal('a-corps-en', en ? en.corps_html : '');
@@ -4855,6 +4868,7 @@ Support français|oui|non|bool"></textarea>
     setVal('a-cta-lien1-label-en', en && en.cta ? en.cta.lien_principal_label : '');
     setVal('a-cta-lien2-label-en', en && en.cta ? en.cta.lien_secondaire_label : '');
     setVal('a-title-es', es ? es.title : '');
+    setVal('a-slug-es', es ? (es.slug || '') : '');
     setVal('a-excerpt-es', es ? es.excerpt : '');
     setVal('a-meta-desc-es', es ? es.meta_description : '');
     setVal('a-corps-es', es ? es.corps_html : '');
@@ -4978,6 +4992,7 @@ Support français|oui|non|bool"></textarea>
       const existingEs = editingArticleRelated.find(a => a.langue === 'es');
 
       const titleEn = document.getElementById('a-title-en').value.trim();
+      const slugEnFinal = document.getElementById('a-slug-en').value.trim() || (existingEn && existingEn.slug) || slugify(titleEn) || slug;
       const excerptEn = document.getElementById('a-excerpt-en').value.trim();
       const corpsEn = document.getElementById('a-corps-en').value.trim();
       if (titleEn && excerptEn && corpsEn) {
@@ -4985,14 +5000,26 @@ Support français|oui|non|bool"></textarea>
         traductions.en = enId;
         toWrite.push({
           id:enId, title:titleEn, category, emoji, date, date_iso:dateIso, section, readTime,
-          excerpt:excerptEn, author, tags, slug, langue:'en',
+          excerpt:excerptEn, author, tags, slug: slugEnFinal, langue:'en',
           traductions:{fr:mainId},
-          url:`articles/en/${slug}/index.html`,
+          url:`articles/en/${slugEnFinal}/`,
           meta_description: document.getElementById('a-meta-desc-en').value.trim(),
           og_image: ogImage, corps_html: corpsEn, cta: ctaEn
         });
       }
       const titleEs = document.getElementById('a-title-es').value.trim();
+      const slugEsFinal = document.getElementById('a-slug-es').value.trim() || (existingEs && existingEs.slug) || slugify(titleEs) || slug;
+      {
+        const ownEnId = existingEn ? String(existingEn.id) : null;
+        const ownEsId = existingEs ? String(existingEs.id) : null;
+        const dupEn = titleEn && existing.find(x => x.langue === 'en' && x.slug === slugEnFinal && String(x.id) !== ownEnId);
+        const dupEs = titleEs && existing.find(x => x.langue === 'es' && x.slug === slugEsFinal && String(x.id) !== ownEsId);
+        if (dupEn || dupEs) {
+          const d = dupEn || dupEs;
+          alert(`Le slug "${d.slug}" est déjà utilisé par l'article "${d.title}" (${d.langue.toUpperCase()}). Modifie le titre ou le slug de cette langue avant d'enregistrer.`);
+          btn.disabled = false; return;
+        }
+      }
       const excerptEs = document.getElementById('a-excerpt-es').value.trim();
       const corpsEs = document.getElementById('a-corps-es').value.trim();
       if (titleEs && excerptEs && corpsEs) {
@@ -5000,9 +5027,9 @@ Support français|oui|non|bool"></textarea>
         traductions.es = esId;
         toWrite.push({
           id:esId, title:titleEs, category, emoji, date, date_iso:dateIso, section, readTime,
-          excerpt:excerptEs, author, tags, slug, langue:'es',
+          excerpt:excerptEs, author, tags, slug: slugEsFinal, langue:'es',
           traductions:{fr:mainId},
-          url:`articles/es/${slug}/index.html`,
+          url:`articles/es/${slugEsFinal}/`,
           meta_description: document.getElementById('a-meta-desc-es').value.trim(),
           og_image: ogImage, corps_html: corpsEs, cta: ctaEs
         });
@@ -5012,7 +5039,7 @@ Support français|oui|non|bool"></textarea>
         id:mainId, title:titleFr, category, emoji, date, date_iso:dateIso, section, readTime,
         excerpt:excerptFr, author, tags, slug, langue:'fr',
         traductions,
-        url:`articles/fr/${slug}/index.html`,
+        url:`articles/fr/${slug}/`,
         meta_description: metaDescFr,
         og_image: ogImage, corps_html: corpsFr, cta: ctaFr
       });
