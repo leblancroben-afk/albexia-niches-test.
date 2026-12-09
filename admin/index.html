@@ -1273,9 +1273,11 @@
             <legend>Champs communs</legend>
             <label>Slug (URL) — laisser vide pour générer depuis les deux outils</label>
             <input type="text" id="cp-slug" placeholder="chatgpt-vs-gemini">
+            <label>Titre de la page (H1) — obligatoire</label>
+            <input type="text" id="cp-titre">
             <p class="field-hint">La comparaison sera publiée à <code>/comparateur/{slug}/</code> (FR). Les traductions EN/ES, si renseignées plus bas, seront publiées à <code>/comparateur/en/{slug}/</code> et <code>/comparateur/es/{slug}/</code>, sous le même slug.</p>
             <label>Titre SEO (meta title — optionnel)</label>
-            <input type="text" id="cp-meta-title" placeholder="ChatGPT vs Gemini — Comparaison complète | Albexia">
+            <input type="text" id="cp-meta-title" placeholder="Obligatoire — balise title exacte">
             <label>Meta description SEO (155 car. max)</label>
             <input type="text" id="cp-meta-description" maxlength="155">
           </fieldset>
@@ -1312,6 +1314,14 @@ Support français|oui|non|bool"></textarea>
             <textarea id="cp-faq" style="min-height:100px;"></textarea>
           </fieldset>
 
+          <fieldset>
+            <legend>🧩 Contenu HTML de la page (FR)</legend>
+            <p class="field-hint">Si rempli, ce HTML remplace toute la mise en page automatique (résumé, tableau, avantages, verdict, FAQ). Le titre SEO et la meta restent ceux ci-dessus. Le bouton « Traduire » traduit aussi ce contenu.</p>
+            <button type="button" class="btn-insert-img" data-target="cp-corps-fr">🖼 Insérer une image</button>
+            <textarea id="cp-corps-fr" class="code-textarea" style="min-height:220px;"></textarea>
+          </fieldset>
+
+
           <button type="button" class="accordion-toggle" data-target="cp-acc-en">+ Ajouter EN (optionnel)</button>
           <div class="accordion-body" id="cp-acc-en">
             <fieldset>
@@ -1337,8 +1347,15 @@ Support français|oui|non|bool"></textarea>
               <textarea id="cp-verdict-texte-en"></textarea>
               <label>FAQ EN</label>
               <textarea id="cp-faq-en" style="min-height:100px;"></textarea>
+              <label>Contenu HTML EN</label>
+              <button type="button" class="btn-insert-img" data-target="cp-corps-en">🖼 Insérer une image</button>
+              <textarea id="cp-corps-en" class="code-textarea" style="min-height:220px;"></textarea>
               <label>Titre SEO EN</label>
               <input type="text" id="cp-meta-title-en">
+              <label>Titre de la page EN (H1) — obligatoire</label>
+              <input type="text" id="cp-titre-en">
+              <label>Slug EN (URL) — vide = généré depuis le titre EN</label>
+              <input type="text" id="cp-slug-en" placeholder="chatgpt-vs-gemini">
               <label>Meta description SEO EN (155 car. max)</label>
               <input type="text" id="cp-meta-description-en" maxlength="155">
             </fieldset>
@@ -1369,8 +1386,15 @@ Support français|oui|non|bool"></textarea>
               <textarea id="cp-verdict-texte-es"></textarea>
               <label>FAQ ES</label>
               <textarea id="cp-faq-es" style="min-height:100px;"></textarea>
+              <label>Contenu HTML ES</label>
+              <button type="button" class="btn-insert-img" data-target="cp-corps-es">🖼 Insérer une image</button>
+              <textarea id="cp-corps-es" class="code-textarea" style="min-height:220px;"></textarea>
               <label>Título SEO ES</label>
               <input type="text" id="cp-meta-title-es">
+              <label>Título de la página ES (H1) — obligatorio</label>
+              <input type="text" id="cp-titre-es">
+              <label>Slug ES (URL) — vacío = generado desde el título ES</label>
+              <input type="text" id="cp-slug-es" placeholder="chatgpt-vs-gemini">
               <label>Meta descripción SEO ES (155 car. max)</label>
               <input type="text" id="cp-meta-description-es" maxlength="155">
             </fieldset>
@@ -4376,7 +4400,10 @@ Support français|oui|non|bool"></textarea>
       ['cp-cas-b',             `cp-cas-b-${targetLang}`,             'text'],
       ['cp-verdict-texte',     `cp-verdict-texte-${targetLang}`,     'text'],
       ['cp-faq',               `cp-faq-${targetLang}`,               'faq'],
+      ['cp-corps-fr',          `cp-corps-${targetLang}`,             'html'],
       ['cp-meta-title',        `cp-meta-title-${targetLang}`,        'text'],
+      ['cp-titre',             `cp-titre-${targetLang}`,             'text'],
+      ['cp-titre',             `cp-slug-${targetLang}`,              'slug'],
       ['cp-meta-description',  `cp-meta-description-${targetLang}`,  'text'],
     ];
   }
@@ -5351,6 +5378,7 @@ Support français|oui|non|bool"></textarea>
     setVal('cp-gagnant', gagnantSide);
 
     setVal('cp-slug', comp.slug);
+    setVal('cp-titre', comp.titre || '');
     setVal('cp-meta-title', comp.meta_title);
     setVal('cp-meta-description', comp.meta_description);
     setVal('cp-resume', comp.resume);
@@ -5363,6 +5391,7 @@ Support français|oui|non|bool"></textarea>
     setVal('cp-cas-b', comp.cas_usage?.choisir_b);
     setVal('cp-verdict-texte', comp.verdict?.texte);
     setVal('cp-faq', (comp.faq||[]).map(faqToLine).join('\n'));
+    setVal('cp-corps-fr', comp.corps_html || '');
 
     for (const lang of ['en', 'es']) {
       const t = editingComparaisonRelated.find(c => c.langue === lang) || {};
@@ -5376,7 +5405,10 @@ Support français|oui|non|bool"></textarea>
       setVal(`cp-cas-b-${lang}`, t.cas_usage?.choisir_b);
       setVal(`cp-verdict-texte-${lang}`, t.verdict?.texte);
       setVal(`cp-faq-${lang}`, (t.faq||[]).map(faqToLine).join('\n'));
+      setVal(`cp-corps-${lang}`, t.corps_html || '');
       setVal(`cp-meta-title-${lang}`, t.meta_title);
+      setVal(`cp-titre-${lang}`, t.titre || '');
+      setVal(`cp-slug-${lang}`, t.slug || '');
       setVal(`cp-meta-description-${lang}`, t.meta_description);
     }
 
@@ -5440,6 +5472,19 @@ Support français|oui|non|bool"></textarea>
         btn.disabled=false; return;
       }
 
+      {
+        const val = id => (document.getElementById(id)?.value || '').trim();
+        const manquants = ['cp-titre', 'cp-meta-title', 'cp-meta-description', 'cp-corps-fr'].filter(i => !val(i));
+        for (const l of ['en', 'es']) {
+          if (val(`cp-titre-${l}`) || val(`cp-corps-${l}`)) {
+            manquants.push(...['cp-titre', 'cp-meta-title', 'cp-meta-description', 'cp-corps'].map(i => i.endsWith('-') ? i : `${i}-${l}`).filter(i => !val(i)));
+          }
+        }
+        if (manquants.length) {
+          alert(`Champs obligatoires manquants : ${manquants.join(', ')}. Une comparaison n'est publiée que si son titre, sa balise title, sa meta description et son contenu HTML sont renseignés.`);
+          btn.disabled = false; return;
+        }
+      }
       let slug = document.getElementById('cp-slug').value.trim();
       if (!slug) {
         const nomA = outilASlug || slugify(nomFallbackA);
@@ -5462,6 +5507,7 @@ Support français|oui|non|bool"></textarea>
       const id = editingComparaison ? (editingComparaison.id || editingComparaison.slug) : slug;
 
       const docData = {
+        corps_html: document.getElementById('cp-corps-fr').value.trim(),
         id, slug, langue: 'fr',
         outil_a_slug: outilASlug,
         outil_a_nom_fallback: nomFallbackA,
@@ -5479,6 +5525,7 @@ Support français|oui|non|bool"></textarea>
         outil_b_prix_fallback: document.getElementById('cp-b-prix-fallback').value.trim(),
         gagnant_slug: gagnantSlug,
         meta_title: document.getElementById('cp-meta-title').value.trim(),
+        titre: document.getElementById('cp-titre').value.trim(),
         meta_description: document.getElementById('cp-meta-description').value.trim(),
         resume,
         criteres: parseCriteres(document.getElementById('cp-criteres').value),
@@ -5527,11 +5574,15 @@ Support français|oui|non|bool"></textarea>
         // Même slug que le FR (plus de suffixe -en/-es) : EN/ES vivent
         // maintenant dans comparateur/en/{slug}/ et comparateur/es/{slug}/,
         // le dossier de langue suffit à éviter toute collision d'URL.
-        const relSlug = existingRel ? existingRel.slug : slug;
+        const relSlug = slugify(document.getElementById(`cp-slug-${lang}`).value.trim())
+          || (existingRel ? existingRel.slug : '')
+          || slugify(document.getElementById(`cp-titre-${lang}`).value.trim())
+          || slug;
         docData.traductions[lang] = relId;
 
         toWrite.push({
           id: relId, slug: relSlug, langue: lang,
+          titre: document.getElementById(`cp-titre-${lang}`).value.trim(),
           traductions: { fr: id },
           outil_a_slug: outilASlug, outil_a_nom_fallback: nomFallbackA,
           outil_a_emoji_fallback: docData.outil_a_emoji_fallback,
@@ -5554,6 +5605,7 @@ Support français|oui|non|bool"></textarea>
           cas_usage: { choisir_a: casAT, choisir_b: casBT },
           verdict: { gagnant: docData.verdict.gagnant, texte: verdictT },
           faq: parseFAQ(faqT),
+          corps_html: document.getElementById(`cp-corps-${lang}`).value.trim(),
         });
       }
 
