@@ -3201,7 +3201,11 @@
       .boost-tag{display:inline-block;margin-top:2px;background:rgba(124,58,237,.15);color:#7c3aed;border-radius:6px;padding:2px 6px;font-size:.7rem;font-weight:700}
       .boost-fiches{font-size:.8rem;color:var(--muted, #6b6b6b)}
       .boost-fiches summary{cursor:pointer;font-weight:600}
-      .boost-fiches ul{margin:6px 0 0;padding-left:18px;columns:2}
+      .boost-fiches .boost-liste{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+      .boost-fiches .boost-liste li{display:flex;align-items:center;gap:6px;min-width:0}
+      .boost-fiches .boost-liste li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .boost-fiches .boost-liste img{width:18px;height:18px;border-radius:4px;object-fit:contain;flex:0 0 18px}
+      .boost-logo-vide{width:18px;height:18px;border-radius:4px;background:#e5e0d6;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;flex:0 0 18px}
       .up-perte{display:block;font-weight:400;font-size:.72rem;color:#b45309}
       .up-info{display:flex;flex-direction:column;gap:6px;font-size:.78rem;color:var(--muted, #6b6b6b)}
       .up-alerte{color:#b45309;font-weight:600}
@@ -3599,7 +3603,7 @@
       window.__fichesAlbexia = {
         outils: outilsBase.length,
         fiches: fiches.length,
-        noms: outilsBase.map(o => o.name).sort((x, y) => x.localeCompare(y, 'fr')),
+        noms: outilsBase.map(o => ({ nom: o.name, logo: o.favicon || '' })).sort((x, y) => x.nom.localeCompare(y.nom, 'fr')),
       };
     } catch (e) {
       console.error('[fiches Albexia]', e);
@@ -3673,7 +3677,9 @@
     const stats = window.__fichesAlbexia;
     const compteur = stats
       ? `<details class="boost-fiches"><summary>Outils sur Albexia : ${stats.outils} · Fiches (toutes langues) : ${stats.fiches}</summary>
-           <ul>${stats.noms.map(n => `<li>${escHtmlStrict(n)}</li>`).join('')}</ul></details>`
+           <ul class="boost-liste">${stats.noms.map(n => `<li>${n.logo
+             ? `<img src="${escHtmlStrict(n.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+             : `<span class="boost-logo-vide">${escHtmlStrict((n.nom || '?').charAt(0).toUpperCase())}</span>`}<span>${escHtmlStrict(n.nom)}</span></li>`).join('')}</ul></details>`
       : '';
     if (!featured.length) {
       zone.style.display = '';
