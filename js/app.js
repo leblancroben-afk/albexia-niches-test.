@@ -1166,6 +1166,16 @@ function initNicheCarousel() {
   // Le swipe tactile est natif (overflow-x: auto + -webkit-overflow-scrolling)
 }
 
+// Icônes de catégorie de la section d'accueil (SVG de trait, sans emoji)
+const CAT_ICON_SVG = {
+  'audio-musique': '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  'programmation-et-creation-d-applications': '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  'redaction-et-marketing': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  'images-et-design': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  'assistants-ia-et-recherche': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  'productivite-etudes-et-traduction': '<path d="M4 5h10M9 3v2M6 5c1 4 4 7 7 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/>',
+  _default: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'
+};
 function renderHome() {
   const catRow = document.getElementById('home-cat-row');
   const topEl  = document.getElementById('home-top-tools');
@@ -1179,11 +1189,23 @@ function renderHome() {
   if (catRow) {
     const counts = new Map();
     tools.forEach(x => counts.set(x.category, (counts.get(x.category) || 0) + 1));
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const all = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    const top = all.slice(0, 6);
+    const catText = (c, field) => {
+      const key = field + '.' + window.categoryId(window.canonicalCategory(c));
+      const dict = window.UI_TRANSLATIONS || {};
+      return (dict[lang] && dict[lang][key]) || (dict.fr && dict.fr[key]) || '';
+    };
     catRow.innerHTML = top.length ? top.map(([c, n]) => `
       <button type="button" class="home-cat-card" data-cat="${escHtmlBlog(c)}">
+        <span class="home-cat-card-top">
+          <span class="home-cat-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CAT_ICON_SVG[window.categoryId(window.canonicalCategory(c))] || CAT_ICON_SVG._default}</svg></span>
+          <span class="home-cat-card-count">${n} ${t('idx.toolsCountSuffix', lang)}</span>
+        </span>
         <span class="home-cat-card-name">${escHtmlBlog(catLabel(c, lang))}</span>
-        <span class="home-cat-card-count">${n} ${t('idx.toolsCountSuffix', lang)}</span>
+        <span class="home-cat-card-desc">${escHtmlBlog(catText(c, 'catdesc'))}</span>
+        <span class="home-cat-card-ex">${escHtmlBlog(catText(c, 'catex'))}</span>
+        <span class="home-cat-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </button>`).join('') : empty;
     catRow.onclick = ev => {
       const btn = ev.target.closest('[data-cat]');
@@ -1191,6 +1213,11 @@ function renderHome() {
       showPage('tools');
       setToolCat(btn.dataset.cat);
     };
+    const allBtn = document.getElementById('home-cat-all');
+    if (allBtn && all.length > 6) {
+      allBtn.hidden = false;
+      allBtn.textContent = t('home.catAllBtn', lang).replace('{n}', all.length);
+    }
   }
 
   // Bandeau « Outils sponsorisés » : 2 lignes défilantes (plan featured)
