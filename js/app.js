@@ -1074,30 +1074,47 @@ async function renderTopRated(topEl, tools, lang, empty) {
     String(p.x.name).localeCompare(String(q.x.name)));
   const best = avecAvis.slice(0, 4);
 
-  topEl.innerHTML = best.length ? best.map(({ x, r }) => {
+  topEl.innerHTML = best.length ? best.map(({ x, r }, i) => {
     const col  = catColors[x.category] || { bg: 'rgba(255,255,255,0.08)' };
     const href = buildToolPageUrl(x) || x.url || '#';
+    const tryHref = x.url || href;
     const note = Number(r.ratingAverage);
     const noteTxt = lang === 'fr' ? note.toFixed(1).replace('.', ',') : note.toFixed(1);
+    const full = Math.max(0, Math.min(5, Math.round(note)));
+    const stars = '★'.repeat(full) + '☆'.repeat(5 - full);
     const ico = x.favicon
       ? `<img src="${escHtmlBlog(x.favicon)}" alt="" class="tool-favicon" loading="lazy"
            onerror="this.replaceWith(document.createTextNode('${escHtmlBlog(x.emoji || '✨')}'))">`
       : escHtmlBlog(x.emoji || '✨');
+    const tags = (Array.isArray(x.tags) ? x.tags : []).slice(0, 4)
+      .map(tg => `<span class="home-top-tag">${escHtmlBlog(tg)}</span>`).join('');
+    const price = priceLabel[x.price] ? `<span class="home-top-tag">${priceLabel[x.price]}</span>` : '';
+    const badges = i === 0
+      ? `<div class="home-top-badges"><span class="home-top-badge gold">${escHtmlBlog(window.t('home.topBadgeCommunity', lang))}</span><span class="home-top-badge ok">${escHtmlBlog(window.t('home.topBadgeVerified', lang))}</span></div>`
+      : '';
+    const rank = i > 0 ? `<span class="home-top-rank">#${i + 1}</span>` : '';
+    const verified = window.t('home.topVerifiedReviews', lang).replace('{n}', Number(r.ratingCount));
     return `
-      <a class="home-top-card" href="${escHtmlBlog(href)}">
+      <article class="home-top-card${i === 0 ? ' is-first' : ''}">
+        ${rank}
+        ${badges}
+        <p class="home-top-cat">${escHtmlBlog(catLabel(x.category, lang))}</p>
         <div class="home-top-head">
           <span class="home-top-ico" style="background:${col.bg}">${ico}</span>
-          <span class="home-top-name">${escHtmlBlog(x.name)}</span>
+          <div class="home-top-title">
+            <span class="home-top-name">${escHtmlBlog(x.name)}</span>
+            <span class="home-top-rating"><span class="home-top-stars">${stars}</span> <b>${noteTxt}/5</b> <small>(${escHtmlBlog(verified)})</small></span>
+          </div>
           ${likeBtnHtml(slugify(x.name) || String(x.id))}
         </div>
         <p class="home-top-desc">${escHtmlBlog(x.description)}</p>
-        <div class="home-top-foot">
-          ${priceLabel[x.price] ? `<span class="price-tag price-${escHtmlBlog(x.price)}">${priceLabel[x.price]}</span>` : ''}
-          <span class="home-top-note">★ ${noteTxt} <small>(${Number(r.ratingCount)})</small></span>
+        <div class="home-top-tags">${price}${tags}</div>
+        <div class="home-top-actions">
+          <a class="home-top-try" href="${escHtmlBlog(tryHref)}" target="_blank" rel="noopener">${escHtmlBlog(window.t('home.topTry', lang))} ↗</a>
+          <a class="home-top-review" href="${escHtmlBlog(href)}">${escHtmlBlog(window.t('home.topReviews', lang))}</a>
         </div>
-      </a>`;
+      </article>`;
   }).join('') : empty;
-  // « J'aime » après injection des cartes
   hydrateToolLikes();
 }
 
