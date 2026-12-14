@@ -1271,21 +1271,62 @@ function renderHome() {
   if (topEl) renderTopRated(topEl, tools, lang, empty);
 
   if (artEl) {
-    const posts = filtrerParLangue(state.blog).slice(0, 4);
-    artEl.innerHTML = posts.length ? posts.map(p => {
-      const img = p.og_image || p.image;
-      const thumb = img
-        ? `<img src="${img}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${p.emoji || '📝'}'))">`
-        : `<span>${p.emoji || '📝'}</span>`;
-      return `
-        <a class="home-art-card" href="${buildBlogPageUrl(p)}">
-          <div class="home-art-thumb">${thumb}</div>
-          <div class="home-art-body">
-            <div class="home-art-title">${p.title}</div>
-            <div class="home-art-meta">${window.AlbexiaArticleCats ? window.AlbexiaArticleCats.libelle(p.category, state.langue || 'fr') : p.category} · ${p.readTime}</div>
-          </div>
-        </a>`;
-    }).join('') : empty;
+    const AC2 = window.AlbexiaArticleCats;
+    const blogPosts = filtrerParLangue(state.blog);
+    const catKeys = AC2 ? ['Tous', ...AC2.liste().map(c => c.fr)]
+                        : ['Tous', ...new Set(blogPosts.map(p => p.category))];
+    const catName = c => AC2 ? AC2.libelle(c, lang) : c;
+    const artFilters = document.getElementById('home-art-filters');
+    const artDraw = () => {
+      const cur = state.homeArtCat || 'Tous';
+      if (artFilters) {
+        artFilters.innerHTML = catKeys.map(c => {
+          const label = c === 'Tous' ? t('blog.filterAll', lang) : catName(c);
+          return `<button type="button" class="home-mag-filter${c === cur ? ' active' : ''}" data-cat="${String(c).replace(/"/g, '&quot;')}">${label}</button>`;
+        }).join('');
+      }
+      const posts = blogPosts.filter(p => cur === 'Tous' || p.category === cur).slice(0, 4);
+      artEl.innerHTML = posts.length ? posts.map((p, i) => {
+        const img = p.og_image || p.image;
+        const thumb = img
+          ? `<img src="${img}" alt="" loading="lazy" onerror="this.style.display='none'">`
+          : `<span class="home-mag-emoji">${p.emoji || '📝'}</span>`;
+        const cat = AC2 ? AC2.libelle(p.category, lang) : p.category;
+        const url = buildBlogPageUrl(p);
+        if (i === 0) {
+          return `
+          <a class="home-mag-featured" href="${url}">
+            <div class="home-mag-thumb">${thumb}
+              <div class="home-mag-chips"><span class="home-mag-chip hot">${t('home.featured', lang)}</span><span class="home-mag-chip">${cat}</span></div>
+            </div>
+            <div class="home-mag-body">
+              <div class="home-mag-meta">⏱ ${p.readTime} ${t('idx.readTimeSuffix', lang)} · ${p.date || ''}</div>
+              <h3>${p.title}</h3>
+              <p>${p.excerpt || ''}</p>
+              <div class="home-mag-foot"><span>${p.author || ''}</span><span class="home-mag-more">${t('home.readArticle', lang)} →</span></div>
+            </div>
+          </a>`;
+        }
+        return `
+          <a class="home-mag-card" href="${url}">
+            <div class="home-mag-body">
+              <div class="home-mag-meta">⏱ ${p.readTime} ${t('idx.readTimeSuffix', lang)} · ${cat}</div>
+              <h3>${p.title}</h3>
+              <p>${p.excerpt || ''}</p>
+              <div class="home-mag-foot"><span>${cat}</span><span class="home-mag-more">${t('home.readMore', lang)} →</span></div>
+            </div>
+          </a>`;
+      }).join('') : empty;
+    };
+    if (artFilters) {
+      artFilters.onclick = ev => {
+        const b = ev.target.closest('[data-cat]');
+        if (!b) return;
+        state.homeArtCat = b.dataset.cat;
+        artDraw();
+      };
+    }
+    artDraw();
   }
 }
 window.renderHome = renderHome;
