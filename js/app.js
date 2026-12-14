@@ -1072,7 +1072,7 @@ async function renderTopRated(topEl, tools, lang, empty) {
     (Number(q.r.ratingAverage) - Number(p.r.ratingAverage)) ||
     (Number(q.r.ratingCount) - Number(p.r.ratingCount)) ||
     String(p.x.name).localeCompare(String(q.x.name)));
-  const best = avecAvis.slice(0, 4);
+  const best = avecAvis.slice(0, 3);
 
   topEl.innerHTML = best.length ? best.map(({ x, r }, i) => {
     const col  = catColors[x.category] || { bg: 'rgba(255,255,255,0.08)' };
@@ -1086,11 +1086,9 @@ async function renderTopRated(topEl, tools, lang, empty) {
       ? `<img src="${escHtmlBlog(x.favicon)}" alt="" class="tool-favicon" loading="lazy"
            onerror="this.replaceWith(document.createTextNode('${escHtmlBlog(x.emoji || '✨')}'))">`
       : escHtmlBlog(x.emoji || '✨');
-    const tags = (Array.isArray(x.tags) ? x.tags : []).slice(0, 4)
-      .map(tg => `<span class="home-top-tag">${escHtmlBlog(tg)}</span>`).join('');
     const price = priceLabel[x.price] ? `<span class="home-top-tag">${priceLabel[x.price]}</span>` : '';
     const badges = i === 0
-      ? `<div class="home-top-badges"><span class="home-top-badge gold">${escHtmlBlog(window.t('home.topBadgeCommunity', lang))}</span><span class="home-top-badge ok">${escHtmlBlog(window.t('home.topBadgeVerified', lang))}</span></div>`
+      ? `<div class="home-top-badges"><span class="home-top-badge gold">${escHtmlBlog(window.t('home.topBadgeCommunity', lang))}</span></div>`
       : '';
     const rank = i > 0 ? `<span class="home-top-rank">#${i + 1}</span>` : '';
     const verified = window.t('home.topVerifiedReviews', lang).replace('{n}', Number(r.ratingCount));
@@ -1108,7 +1106,7 @@ async function renderTopRated(topEl, tools, lang, empty) {
           ${likeBtnHtml(slugify(x.name) || String(x.id))}
         </div>
         <p class="home-top-desc">${escHtmlBlog(x.description)}</p>
-        <div class="home-top-tags">${price}${tags}</div>
+        <div class="home-top-tags">${price}</div>
         <div class="home-top-actions">
           <a class="home-top-try" href="${escHtmlBlog(tryHref)}" target="_blank" rel="noopener">${escHtmlBlog(window.t('home.topTry', lang))} ↗</a>
           <a class="home-top-review" href="${escHtmlBlog(href)}">${escHtmlBlog(window.t('home.topReviews', lang))}</a>
