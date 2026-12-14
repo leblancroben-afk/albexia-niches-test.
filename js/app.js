@@ -1274,7 +1274,7 @@ function renderHome() {
     const AC2 = window.AlbexiaArticleCats;
     const blogPosts = filtrerParLangue(state.blog);
     const catKeys = AC2 ? ['Tous', ...AC2.liste().map(c => c.fr)]
-                        : ['Tous', ...new Set(blogPosts.map(p => p.category))];
+                        : ['Tous', ...new Set(blogPosts.map(p => p.category).filter(Boolean))];
     const catName = c => AC2 ? AC2.libelle(c, lang) : c;
     const artFilters = document.getElementById('home-art-filters');
     const artDraw = () => {
