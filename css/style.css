@@ -5455,3 +5455,13 @@ html, body { overflow-x: clip; }
   padding: 13px 18px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border);
   color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none;
 }
+
+/* ═══ Section « mieux notés » : espacement et bloc d'invitation à noter ═══ */
+.home-top-block { margin-top: 72px; }
+.home-cat-block { margin-bottom: 72px; }
+.home-top-sub { font-size: 15px; color: var(--text-muted); line-height: 1.6; margin: -4px 0 20px; }
+.home-rate-cta { margin-top: 20px; }
+.home-rate-outer { background: #0f0d0e; border-radius: var(--radius, 6px); padding: 24px; }
+.home-rate-q { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.3; margin: 0 0 20px; color: #fff; }
+.home-rate-inner { background: #1d191b; border-radius: var(--radius, 6px); padding: 20px; }
+.home-rate-inner p { margin: 0; color: #d6d3d1; font-size: 15px; line-height: 1.6; }
